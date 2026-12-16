@@ -4,4 +4,6 @@
 
 namespace enemyzero {
 
+void RegisterDiscs(); // discs.cpp: which disc the game asks for
+
 } // namespace enemyzero

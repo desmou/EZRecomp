@@ -23,6 +23,7 @@ void CountFrame() {
 } // namespace
 
 void RegisterGame() {
+    enemyzero::RegisterDiscs();
     if (const char *every = std::getenv("EZ_FRAME_PROGRESS")) {
         g_every = std::strtoull(every, nullptr, 10);
         if (g_every > 0) {
