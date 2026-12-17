@@ -72,7 +72,7 @@ void print(float x, float y, float w, float h, ImFont* font, float size, const s
     draw->AddText(font, px, ImVec2(std::round(p.x), std::round(p.y)), c, shown.c_str());
 }
 
-// The Home page's picture: a crystal over a ground of dots and lines (LauncherView.cpp: hero)
+// The Home page's picture: a sonar scope over a ground of dots and lines (LauncherView.cpp: hero)
 void hero() {
     draw->PushClipRect(at(345, 19), at(975, 493), true);
     draw->AddRectFilledMultiColor(at(345, 19), at(975, 493), rgb(16, 34, 66), rgb(13, 26, 53), rgb(9, 18, 40), rgb(13, 26, 53));
@@ -91,34 +91,36 @@ void hero() {
         draw->AddCircleFilled(at(x + size / 2, y + size / 2), size / 2 * k, rgb(205, 232, 255, i % 3 == 0 ? 220 : 130));
     }
 
-    // (a faceted crystal, as the icon has it: launcher/launcher_icon.py)
-    const float cx = 668, cy = 176;
+    // (a sonar scope, as the icon has it: launcher/launcher_icon.py; its sweep, and one red blip)
+    const float cx = 668, cy = 176, r = 120;
     // (the glow behind it: fading rings of colour, in place of a gradient)
     for (int i = 24; i >= 1; --i) {
         const float t = i / 24.0f;
         draw->AddEllipseFilled(at(cx, cy), ImVec2(215 * t * k, 170 * t * k), rgb(30, 104, 170, int(10 * (1 - t) + 1)));
     }
-    draw->AddEllipseFilled(at(cx, 320), ImVec2(74 * k, 10 * k), rgb(30, 104, 170, 70));
-
-    const ImVec2 top = at(cx, 70), bottom = at(cx, 281), left_end = at(cx - 70, 145), right_end = at(cx + 70, 145),
-                 inner_left = at(cx - 22, 145), inner_right = at(cx + 22, 145);
-    draw->AddTriangleFilled(top, left_end, inner_left, rgb(96, 214, 244)); // (the crown's facets, lit from the upper left)
-    draw->AddTriangleFilled(top, inner_left, inner_right, rgb(190, 238, 252));
-    draw->AddTriangleFilled(top, inner_right, right_end, rgb(62, 160, 214));
-    draw->AddTriangleFilled(left_end, inner_left, bottom, rgb(36, 104, 178)); // (and the pavilion's, below the girdle)
-    draw->AddTriangleFilled(inner_left, inner_right, bottom, rgb(62, 132, 190));
-    draw->AddTriangleFilled(inner_right, right_end, bottom, rgb(24, 72, 140));
-    for (const auto& [from, to] : {std::pair{top, inner_left}, {top, inner_right}, {inner_left, bottom}, {inner_right, bottom},
-                                   {left_end, right_end}})
-        draw->AddLine(from, to, rgb(190, 238, 252, 150), 1.0f * k);
-    draw->AddQuad(top, right_end, bottom, left_end, rgb(150, 226, 250, 200), 1.2f * k);
-    // (two sparkles: each a tall and a wide diamond, crossed)
-    const auto sparkle = [&](float x, float y, float reach, float waist) {
-        draw->AddQuadFilled(at(x, y - reach), at(x + waist, y), at(x, y + reach), at(x - waist, y), gold);
-        draw->AddQuadFilled(at(x - reach, y), at(x, y - waist), at(x + reach, y), at(x, y + waist), gold);
-    };
-    sparkle(566, 96, 26, 6);
-    sparkle(784, 238, 16, 4);
+    draw->AddEllipseFilled(at(cx, 321), ImVec2(96 * k, 9 * k), rgb(30, 104, 170, 60));
+    draw->AddCircleFilled(at(cx, cy), (r + 6) * k, rgb(8, 18, 38, 215), 96);
+    // (what the sweep has just passed over: from straight up, clockwise)
+    const float pi = 3.14159265f, swept = -30 * pi / 180;
+    draw->PathLineTo(at(cx, cy));
+    draw->PathArcTo(at(cx, cy), r * k, -pi / 2, swept, 32);
+    draw->PathFillConvex(rgb(62, 160, 214, 70));
+    draw->AddLine(at(cx - r, cy), at(cx + r, cy), rgb(96, 214, 244, 70), 1.0f * k);
+    draw->AddLine(at(cx, cy - r), at(cx, cy + r), rgb(96, 214, 244, 70), 1.0f * k);
+    for (int i = 0; i < 12; ++i) { // (a tick at every hour)
+        const float angle = float(i) * pi / 6;
+        draw->AddLine(at(cx + (r - 9) * std::cos(angle), cy + (r - 9) * std::sin(angle)), at(cx + r * std::cos(angle), cy + r * std::sin(angle)),
+                      rgb(96, 214, 244, 70), 1.0f * k);
+    }
+    draw->AddCircle(at(cx, cy), r * k, rgb(96, 214, 244, 220), 96, 1.6f * k);
+    draw->AddCircle(at(cx, cy), r * 0.68f * k, rgb(62, 160, 214, 160), 96, 1.6f * k);
+    draw->AddCircle(at(cx, cy), r * 0.36f * k, rgb(46, 124, 190, 120), 64, 1.6f * k);
+    draw->AddLine(at(cx, cy), at(cx + r * std::cos(swept), cy + r * std::sin(swept)), rgb(190, 238, 252, 230), 1.8f * k);
+    draw->AddCircleFilled(at(cx, cy), 4.5f * k, gold);
+    const float blip = -62 * pi / 180, bx = cx + 92 * std::cos(blip), by = cy + 92 * std::sin(blip);
+    draw->AddCircleFilled(at(bx, by), 22 * k, rgb(236, 72, 80, 22), 48);
+    draw->AddCircleFilled(at(bx, by), 14 * k, rgb(236, 72, 80, 54), 40);
+    draw->AddCircleFilled(at(bx, by), 6.5f * k, rgb(236, 72, 80), 24);
     draw->PopClipRect();
 }
 

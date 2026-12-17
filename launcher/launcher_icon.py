@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The launcher's icon, drawn from the shapes below: a cut-corner tile with a faceted crystal on it.
+"""The launcher's icon, drawn from the shapes below: a cut-corner tile with a sonar scope on it, its sweep, and one
+red blip: something there that cannot be seen.
 
 Nothing of the game is in it. The drawing method (flat shapes sampled on a 4 by 4 grid, written as a
 Windows .ico) is that of Command Mission Recomp's launcher (github.com/desmou/MMXCMRecomp,
@@ -9,32 +10,54 @@ import math
 import struct
 import zlib
 
-# The crystal's corners: its top and bottom points, the ends of its girdle, and the two inner corners of the girdle
-# that its middle facets meet
-TOP, BOTTOM = (32, 11), (32, 59)
-LEFT, RIGHT = (16, 28), (48, 28)
-INNER_LEFT, INNER_RIGHT = (27, 28), (37, 28)
+# The scope's centre, on a 64-unit square
+CX, CY = 32, 34
 
 
-def star(cx, cy, long, short):
-    """A four-pointed sparkle."""
-    return [(cx, cy - long), (cx + short, cy - short), (cx + long, cy), (cx + short, cy + short),
-            (cx, cy + long), (cx - short, cy + short), (cx - long, cy), (cx - short, cy - short)]
+def circle(cx, cy, r, steps=48):
+    return [(cx + r * math.cos(2 * math.pi * i / steps), cy + r * math.sin(2 * math.pi * i / steps)) for i in range(steps)]
 
+
+def ring(cx, cy, outer, inner, steps=48):
+    """A ring as one outline: round the outside, across, and back round the inside (the fill is even-odd)."""
+    out = circle(cx, cy, outer, steps)
+    back = list(reversed(circle(cx, cy, inner, steps)))
+    return out + [out[0], back[-1]] + back + [back[-1]]
+
+
+def wedge(cx, cy, r, start, end, steps=16):
+    """A slice of the scope from angle `start` to `end` (degrees, clockwise from the right, as the screen's y goes down)."""
+    return [(cx, cy)] + [(cx + r * math.cos(math.radians(start + (end - start) * i / steps)),
+                          cy + r * math.sin(math.radians(start + (end - start) * i / steps))) for i in range(steps + 1)]
+
+
+def bar(x1, y1, x2, y2, width):
+    """A straight line of some width, as a long thin quadrilateral."""
+    dx, dy = x2 - x1, y2 - y1
+    length = math.hypot(dx, dy)
+    nx, ny = -dy / length * width / 2, dx / length * width / 2
+    return [(x1 + nx, y1 + ny), (x2 + nx, y2 + ny), (x2 - nx, y2 - ny), (x1 - nx, y1 - ny)]
+
+
+SWEEP = -30  # (where the sweep has got to; it turns clockwise, from straight up)
+BLIP = (CX + 19 * math.cos(math.radians(-62)), CY + 19 * math.sin(math.radians(-62)))
 
 # Coordinates on a 64-unit square, drawn in this order. Each shape has one flat, fully opaque colour.
 SHAPES = [
     ((13, 25, 48), [(3, 0), (63, 0), (63, 53), (53, 63), (0, 63), (0, 4)]),
     ((22, 44, 82), [(3, 0), (51, 0), (0, 52), (0, 4)]),
     ((255, 196, 84), [(47, 4), (59, 4), (56, 7), (44, 7)]),
-    ((96, 214, 244), [TOP, LEFT, INNER_LEFT]),                 # the crown's facets, lit from the upper left
-    ((190, 238, 252), [TOP, INNER_LEFT, INNER_RIGHT]),
-    ((62, 160, 214), [TOP, INNER_RIGHT, RIGHT]),
-    ((36, 104, 178), [LEFT, INNER_LEFT, BOTTOM]),              # and the pavilion's, below the girdle
-    ((62, 132, 190), [INNER_LEFT, INNER_RIGHT, BOTTOM]),
-    ((24, 72, 140), [INNER_RIGHT, RIGHT, BOTTOM]),
-    ((255, 196, 84), star(14, 14, 7, 1.6)),
-    ((255, 196, 84), star(51, 46, 4.5, 1.1)),
+    ((8, 18, 38), circle(CX, CY, 26.5)),                       # the scope
+    ((24, 78, 122), wedge(CX, CY, 24, -90, SWEEP)),             # what the sweep has just passed over
+    ((34, 82, 128), bar(CX - 24, CY, CX + 24, CY, 1)),          # its cross
+    ((34, 82, 128), bar(CX, CY - 24, CX, CY + 24, 1)),
+    ((96, 214, 244), ring(CX, CY, 24.5, 22.5)),                 # its three rings, fainter inwards
+    ((62, 160, 214), ring(CX, CY, 17, 15.2)),
+    ((46, 124, 190), ring(CX, CY, 9.5, 8)),
+    ((190, 238, 252), bar(CX, CY, CX + 24 * math.cos(math.radians(SWEEP)), CY + 24 * math.sin(math.radians(SWEEP)), 1.4)),
+    ((255, 196, 84), circle(CX, CY, 2.2, 16)),                  # where you are
+    ((110, 36, 52), ring(BLIP[0], BLIP[1], 6, 4.8, 24)),        # and the blip, with its echo round it
+    ((236, 72, 80), circle(BLIP[0], BLIP[1], 3.4, 20)),
 ]
 
 

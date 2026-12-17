@@ -101,7 +101,7 @@ void shape(Gdiplus::Graphics& g, const Color& c, std::initializer_list<PointF> p
     g.FillPolygon(&b, points.begin(), static_cast<INT>(points.size()));
 }
 
-// The Home page's picture: a crystal over a ground of dots and lines.
+// The Home page's picture: a sonar scope over a ground of dots and lines.
 void hero(Gdiplus::Graphics& g) {
     const auto zone = g.Save();
     g.SetClip(RectF(345, 19, 630, 474));
@@ -126,8 +126,8 @@ void hero(Gdiplus::Graphics& g) {
         g.FillEllipse(&star, x, y, size, size);
     }
 
-    // (a faceted crystal, as the icon has it: launcher/launcher_icon.py)
-    const float cx = 668, cy = 176;
+    // (a sonar scope, as the icon has it: launcher/launcher_icon.py; its sweep, and one red blip)
+    const float cx = 668, cy = 176, r = 120;
     GraphicsPath glow_path;
     glow_path.AddEllipse(cx - 215, cy - 170, 430.f, 340.f);
     PathGradientBrush glow(&glow_path);
@@ -136,31 +136,38 @@ void hero(Gdiplus::Graphics& g) {
     INT count = 1;
     glow.SetSurroundColors(&edge, &count);
     g.FillPath(&glow, &glow_path);
-    SolidBrush shadow(Color(70, 30, 104, 170));
-    g.FillEllipse(&shadow, cx - 74, 310.f, 148.f, 20.f);
-
-    const PointF top(cx, 70), bottom(cx, 281), left_end(cx - 70, 145), right_end(cx + 70, 145), inner_left(cx - 22, 145),
-        inner_right(cx + 22, 145);
-    shape(g, Color(255, 96, 214, 244), {top, left_end, inner_left}); // (the crown's facets, lit from the upper left)
-    shape(g, Color(255, 190, 238, 252), {top, inner_left, inner_right});
-    shape(g, Color(255, 62, 160, 214), {top, inner_right, right_end});
-    shape(g, Color(255, 36, 104, 178), {left_end, inner_left, bottom}); // (and the pavilion's, below the girdle)
-    shape(g, Color(255, 62, 132, 190), {inner_left, inner_right, bottom});
-    shape(g, Color(255, 24, 72, 140), {inner_right, right_end, bottom});
-    Pen facet(Color(150, 190, 238, 252), 1.0f), rim(Color(200, 150, 226, 250), 1.2f);
-    for (const auto& [from, to] : {std::pair{top, inner_left}, {top, inner_right}, {inner_left, bottom}, {inner_right, bottom},
-                                   {left_end, right_end}})
-        g.DrawLine(&facet, from, to);
-    const PointF outline[] = {top, right_end, bottom, left_end};
-    g.DrawPolygon(&rim, outline, 4);
-    // (two sparkles: each a tall and a wide diamond, crossed)
-    const auto sparkle = [&](float x, float y, float reach, float waist) {
-        const Color gold_tint(255, 255, 196, 84);
-        shape(g, gold_tint, {{x, y - reach}, {x + waist, y}, {x, y + reach}, {x - waist, y}});
-        shape(g, gold_tint, {{x - reach, y}, {x, y - waist}, {x + reach, y}, {x, y + waist}});
-    };
-    sparkle(566, 96, 26, 6);
-    sparkle(784, 238, 16, 4);
+    SolidBrush shadow(Color(60, 30, 104, 170));
+    g.FillEllipse(&shadow, cx - 96, 312.f, 192.f, 18.f);
+    SolidBrush scope(Color(215, 8, 18, 38));
+    g.FillEllipse(&scope, cx - r - 6, cy - r - 6, 2 * r + 12, 2 * r + 12);
+    SolidBrush passed(Color(70, 62, 160, 214)); // (what the sweep has just passed over: from straight up, clockwise)
+    g.FillPie(&passed, cx - r, cy - r, 2 * r, 2 * r, -90.0f, 60.0f);
+    Pen cross(Color(70, 96, 214, 244), 1.0f);
+    g.DrawLine(&cross, cx - r, cy, cx + r, cy);
+    g.DrawLine(&cross, cx, cy - r, cx, cy + r);
+    for (int i = 0; i < 12; ++i) { // (a tick at every hour)
+        const float angle = float(i) * 3.14159265f / 6;
+        g.DrawLine(&cross, cx + (r - 9) * std::cos(angle), cy + (r - 9) * std::sin(angle), cx + r * std::cos(angle),
+                   cy + r * std::sin(angle));
+    }
+    const std::pair<float, Color> rings[] = {{r, Color(220, 96, 214, 244)}, {r * 0.68f, Color(160, 62, 160, 214)},
+                                             {r * 0.36f, Color(120, 46, 124, 190)}};
+    for (const auto& [radius, colour] : rings) {
+        Pen pen(colour, 1.6f);
+        g.DrawEllipse(&pen, cx - radius, cy - radius, 2 * radius, 2 * radius);
+    }
+    Pen sweep(Color(230, 190, 238, 252), 1.8f);
+    const float swept = -30 * 3.14159265f / 180;
+    g.DrawLine(&sweep, cx, cy, cx + r * std::cos(swept), cy + r * std::sin(swept));
+    SolidBrush here(Color(255, 255, 196, 84));
+    g.FillEllipse(&here, cx - 4.5f, cy - 4.5f, 9.f, 9.f);
+    const float blip = -62 * 3.14159265f / 180, bx = cx + 92 * std::cos(blip), by = cy + 92 * std::sin(blip);
+    for (const auto& [radius, alpha] : {std::pair{22.f, 22}, {14.f, 54}}) {
+        SolidBrush echo(Color(BYTE(alpha), 236, 72, 80));
+        g.FillEllipse(&echo, bx - radius, by - radius, 2 * radius, 2 * radius);
+    }
+    SolidBrush red(Color(255, 236, 72, 80));
+    g.FillEllipse(&red, bx - 6.5f, by - 6.5f, 13.f, 13.f);
     g.Restore(zone);
 }
 

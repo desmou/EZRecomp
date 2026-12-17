@@ -20,7 +20,7 @@ python launcher/package.py
 ```
 
 writes `dist/<version>-<sixteen digits>/Enemy-Zero-Recomp-Windows-x64.exe`, about 6 MB (half of
-it the updater, WinSparkle, which is off for now: [Updates](#updates)), and beside it
+it the updater, WinSparkle: [Updates](#updates)), and beside it
 `Enemy-Zero-Recomp-v<version>-Windows-x64.zip`: the same program with `recomplauncher.json`, for
 RecompLauncher (below). It also writes `Enemy-Zero-Recomp-v<version>-Linux-x64.tar.gz`: the Linux
 program, about 7 MB, with `recomplauncher.json` and `THIRD-PARTY-LICENSES.txt`. The same clang makes it
@@ -108,20 +108,38 @@ buttons.
   Esc opens while playing.
 - **Controls**: what each Saturn button is on a keyboard and on a gamepad.
 - **Build**: Build again, Choose another disc…, the log, the Data folder, the Read me, and the
-  version; on Windows the update buttons too, greyed out until updates are on ([Updates](#updates)),
-  and on Linux **Releases page**. Under them, the disc chosen and an **Other discs** line: which of
+  version; on Windows the update buttons too ([Updates](#updates)), and on Linux **Releases page**. Under them, the disc chosen and an **Other discs** line: which of
   the game's other discs were found beside it, which were chosen by hand and which are missing, with
   **Choose by hand…** to pick one kept somewhere else ([DISCS.md](DISCS.md)).
 
 ## Updates
 
-The Windows launcher has the updater of Mega Man 8 Recomp's,
-[WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4 (pinned by its SHA-256), but it is off: it
-needs the public half of a signing key in `launcher/update-key.pub` and an update feed with each
-release, and the releases so far have neither. Built without that file, the launcher says on its Build
-page that it does not update itself: a new version is downloaded from the
-[Releases page](https://github.com/desmou/EZRecomp/releases), as on Linux. Updates are turned on in a
-later release.
+The Windows launcher updates itself through [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4
+(pinned by its SHA-256), as Mega Man 8 Recomp's does. Once a day, and when Check for updates is
+clicked, it reads `appcast.xml` from the newest release; when that names a newer version, WinSparkle
+shows its notes and, if the player agrees, downloads the new launcher and checks its Ed25519
+signature against the public key the launcher was built with (`launcher/update-key.pub`). Only then
+does the new launcher wait for the old one to close, take its place (installed or portable, wherever
+it is), and start. The `Data` folder is kept, and the game is built again from the discs the next
+time, as for any new version. The check runs in a process of its own, so a slow connection never
+holds up Play.
+
+There are no updates under RecompLauncher, which installs every release itself: `--install`,
+`--check-release` and `--apply-update` refuse to run there, and the Build page says RecompLauncher
+keeps the game up to date. A launcher built without `launcher/update-key.pub` has no updates either,
+and the Linux launcher has none (its Build page has **Releases page**).
+
+Making a release with updates, after packaging:
+
+```sh
+python launcher/appcast.py keygen PATH/ez-update.key   # once: the key (its public half: launcher/update-key.pub)
+python launcher/appcast.py feed dist/<version>-<digits> PATH/ez-update.key
+```
+
+and upload `appcast.xml` with the release. The private key stays out of this repository (`keygen`
+refuses a path inside it; `.gitignore` and `tools/audit.sh` refuse `*.key`). Whoever has it can sign
+an update that every launcher installs, and a lost key means a launcher that can only be updated by
+downloading it again.
 
 ## For RecompLauncher, and for scripts
 
@@ -177,8 +195,8 @@ Neither shows a window. `EZ_DATA` names another folder than `Data` for a test, a
 
 - Nobody has played through either launcher yet, and neither `--selftest` nor the Linux setup has
   been run for this game yet.
-- No updates yet ([Updates](#updates)), and the Windows program is not signed (Windows SmartScreen may
-  warn about it).
+- The Windows program is not signed (Windows SmartScreen may warn about it), and no update has been
+  made and installed yet: the first is the release after 0.1.0 ([Updates](#updates)).
 - A `.chd` image is refused by the setup's disc check, though the game itself reads one.
 - The game program is not a Unicode program, so Windows gives it its paths in the PC's code page for
   such programs. Accented letters in the launcher's folder or the discs' are fine on a Western PC. With

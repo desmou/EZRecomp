@@ -12,7 +12,7 @@ game, what was made and how it was checked. The table says where each step is.
 | 3 | Four discs | Done, but for the ends of Disc 1 and Disc 2 (not yet reached) |
 | 4 | Controls (and the 3D Control Pad) | Not started |
 | 5 | Features | Not started |
-| 6 | Launchers | Not started |
+| 6 | Launchers | Done: updates on with a new key, artwork drawn in code; not yet played through ([Step 6](#step-6-launchers)) |
 | 7 | RecompLauncher and packaging | Not started |
 | 8 | Verify and document | Not started |
 
@@ -164,3 +164,28 @@ All of it is in [DISCS.md](DISCS.md). In short:
   has played that far. The menu's Change disc is there if the port does not change the disc there.
 - A voice-recorder save made on one disc and loaded from another. The backup memory is one file for all four
   discs, so it can be; the game's own LOAD on another disc then asks for the save's disc, by the same rule.
+
+## Step 6: launchers
+
+### Made
+
+- STHA Recomp's launchers, for Windows and Linux, with the game's four discs (step 3).
+- Updates on Windows, as Mega Man 8 Recomp has them: `launcher/appcast.py` (its key maker and its feed),
+  and the public half of a new key in `launcher/update-key.pub`. The private half is kept outside the
+  repository, and `.gitignore` and `tools/audit.sh` refuse `*.key`.
+- The artwork, drawn in code: `launcher/launcher_icon.py` draws the icon, a sonar scope with its sweep and
+  one red blip (Enemy Zero's enemies are unseen, and found by sound), and the Home page draws the same
+  scope larger (`hero()` in `LauncherView.cpp` and `LinuxView.cpp`). No logo, lettering, character, box art
+  or picture from the game.
+
+### Checked
+
+- Both launchers build with no warnings. The Windows one says "updates from …/appcast.xml", and its Build
+  page has Check for updates and the daily check. The private key matches `update-key.pub` (checked
+  without printing either).
+- The Home page drawn by each: the Windows launcher, and the Linux one under WSL.
+
+### Not yet seen
+
+- A player going through either launcher, and an update made and installed: the first can come with the
+  release after 0.1.0.
