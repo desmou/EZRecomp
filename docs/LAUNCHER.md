@@ -38,8 +38,9 @@ into each is the files git tracks here that a player's build or the Read me butt
 1. Starts the program, and chooses where it lives: **Install** (for this Windows user, with a Start
    menu shortcut) or **Keep it in this folder** (portable: a `Data` folder beside the program). A
    program with a `Data` folder beside it already is portable and does not ask.
-2. Clicks **Choose disc…** and picks the image of their Enemy Zero (USA) Saturn disc: its
-   `.cue` file with the `.bin` files beside it, or an `.iso`.
+2. Clicks **Choose disc…** and picks the image of one of their four Enemy Zero (USA) Saturn discs:
+   its `.cue` file with the `.bin` files beside it, or an `.iso`. The launcher finds the other three
+   beside it, in the same folder or in the folders beside it ([DISCS.md](DISCS.md)).
 3. Waits while the game is built: about six minutes on a fast PC, most of it the game playing its
    input recording to find its code (`scripts/build_game.py`). The window shows how far it is.
 4. Clicks **Play**.
@@ -49,7 +50,7 @@ against its SHA-256; a copy of the same version that another recomp project alre
 used instead), and for the sources of two small libraries the toolkit's build fetches, each pinned
 the same way. About 1 GB of disk is used, most of it the tools.
 
-The disc image is only ever read, and is needed every time the game is played.
+The disc images are only ever read, and are needed every time the game is played.
 
 ## Where things are kept
 
@@ -65,7 +66,7 @@ the registry. To remove an installed launcher, delete those two folders and the 
 | `Data/Source/<16 digits>/` | The sources, unpacked from the program |
 | `Data/Tools/` | The build tools, if the PC had none to share |
 | `Data/Installations/<16 digits>/MK-81076/` | What is built from the disc: `native/enemyzero.exe`, and `ready` once it has been built and started |
-| `Data/launcher.ini` | The disc chosen, and the Options page's choice |
+| `Data/launcher.ini` | The disc chosen, the other discs chosen by hand, and the Options page's choices |
 | `Data/settings.ini`, `Data/saves/` | The game's own settings, and its saves |
 | `Data/logs/` | `setup.log` and `play.log` |
 | `Data/Updater/` | The updater's files, once it is on ([Updates](#updates)) |
@@ -108,7 +109,9 @@ buttons.
 - **Controls**: what each Saturn button is on a keyboard and on a gamepad.
 - **Build**: Build again, Choose another disc…, the log, the Data folder, the Read me, and the
   version; on Windows the update buttons too, greyed out until updates are on ([Updates](#updates)),
-  and on Linux **Releases page**.
+  and on Linux **Releases page**. Under them, the disc chosen and an **Other discs** line: which of
+  the game's other discs were found beside it, which were chosen by hand and which are missing, with
+  **Choose by hand…** to pick one kept somewhere else ([DISCS.md](DISCS.md)).
 
 ## Updates
 
@@ -124,23 +127,26 @@ later release.
 
 ```text
 --install
---prepare-content [--game=DISC] [--rebuild]
---play [--game=DISC] [--fullscreen|--windowed] [--aspect=16:9|4:3] [--scaling=menu|sharp|whole|smooth] [--vsync=off|on]
+--prepare-content [--disc=DISC ...] [--rebuild]
+--play [--disc=DISC ...] [--fullscreen|--windowed] [--aspect=16:9|4:3] [--scaling=menu|sharp|whole|smooth] [--vsync=off|on]
        [--smooth-motion=menu|off|60|120]
 ```
 
 `--install` installs the program for this Windows user (on Linux, for this user as Install does), with no
-window, and prints where. `--prepare-content` builds with no window and prints `progress <0..1> <text>`
-lines; a disc that is not the right one gets `wrong-input game <reason>` and exit code 2. `--play` starts
-the game and waits for it; `--scaling`, `--vsync` and `--smooth-motion` are for that start alone (the game's own settings are
+window, and prints where. `--disc` is given once for each disc, Disc 0 first: the first is built from and
+is in the drive when the game starts, and the others go with it (`--game=DISC` gives one disc, and the
+others are looked for beside it). `--prepare-content` builds with no window and prints `progress <0..1>
+<text>` lines; a first disc that is not the right one gets `wrong-input disc1 <reason>` and exit code 2.
+`--play` starts the game and waits for it; `--scaling`, `--vsync` and `--smooth-motion` are for that start alone (the game's own settings are
 left as they are when they are not given). With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the
 folder RecompLauncher names takes the place of `Data`.
 
 [`recomplauncher.json`](../recomplauncher.json), at the top of this repository, tells
-[RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the Saturn disc),
-the setup step, how to start the game, where saves, settings and logs are, and the options it shows
-(window, aspect ratio, smooth motion, scaling, VSync). It has no `dumps` entry (the disc's record for RecompLauncher's verified badge)
-yet: that is to be Redump's record of the data track, checked against Redump itself. It reaches players
+[RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the four discs,
+`disc1` to `disc4`, each checked by a file only that disc has), the setup step, how to start the game,
+where saves, settings and logs are, and the options it shows (window, aspect ratio, scaling, VSync).
+`launcher/package.py` refuses a `recomplauncher.json` whose disc lines do not match `game.cfg`'s discs. It has no `dumps` entries (the discs' records for RecompLauncher's verified badge)
+yet: those are to be Redump's records of the data tracks, checked against Redump itself. It reaches players
 only in the release zip and the Linux tarball. Its `start` and `prepare` name both programs, and each
 system runs its own. Its `prepare.done` names the folder a build is made in, which changes whenever what
 a build is made from does: `launcher/package.py` refuses to package while the file is behind, and says
@@ -169,15 +175,13 @@ Neither shows a window. `EZ_DATA` names another folder than `Data` for a test, a
 
 ## Not there yet
 
-- Nobody has played through either launcher yet. On Windows, `--selftest` has set the game up from the
-  US disc (about five minutes), and `--play` has started it. On Ubuntu 22.04 under WSL the Linux one has
-  drawn its pages and, with `--selftest`, unpacked the tools and set the game up from the same disc;
-  its window, the file chooser, a dropped disc, Install and playing have not been tried.
+- Nobody has played through either launcher yet, and neither `--selftest` nor the Linux setup has
+  been run for this game yet.
 - No updates yet ([Updates](#updates)), and the Windows program is not signed (Windows SmartScreen may
   warn about it).
 - A `.chd` image is refused by the setup's disc check, though the game itself reads one.
 - The game program is not a Unicode program, so Windows gives it its paths in the PC's code page for
-  such programs. Accented letters in the launcher's folder or the disc's are fine on a Western PC. With
+  such programs. Accented letters in the launcher's folder or the discs' are fine on a Western PC. With
   letters that code page lacks, a disc image is given to the game by its folder's short name, where the
   drive keeps short names, and refused with a message where it does not; a launcher folder with such
   letters is refused by the setup, with a message that says to move it.

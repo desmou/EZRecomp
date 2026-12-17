@@ -61,9 +61,9 @@ LEFT_OUT = ("satrecomp/android/",)
 # Never in a launcher, whatever git tracks: disc images, saves, memory and block dumps, archives, programs
 REFUSED = {".cue", ".bin", ".iso", ".chd", ".img", ".ccd", ".mds", ".mdf", ".sav", ".bkr", ".srm", ".state", ".zip", ".7z",
            ".rar", ".exe", ".dll", ".o", ".obj", ".a"}
-LAUNCHER_SOURCES = ("LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBundle.cpp", "WindowsBundle.h",
+LAUNCHER_SOURCES = ("Discs.h", "LauncherWin.cpp", "LauncherView.cpp", "LauncherView.h", "WindowsBundle.cpp", "WindowsBundle.h",
                     "WindowsInstall.cpp", "WindowsInstall.h", "WindowsUpdates.cpp", "WindowsUpdates.h")
-LINUX_SOURCES = ("LauncherLinux.cpp", "LinuxView.cpp", "LinuxView.h", "LinuxBundle.cpp", "LinuxBundle.h")
+LINUX_SOURCES = ("Discs.h", "LauncherLinux.cpp", "LinuxView.cpp", "LinuxView.h", "LinuxBundle.cpp", "LinuxBundle.h")
 # The launcher's own updates (launcher/WindowsUpdates.cpp): WinSparkle, pinned as Command Mission Recomp pins it, and
 # the feed each release carries (launcher/appcast.py), checked with the public key in launcher/update-key.pub. Without
 # that file the launcher is built without updates.
@@ -128,6 +128,11 @@ def runtime_revision(source):
     for name in sorted(n for n in source if input_of_a_build(n)):
         digest.update(name.encode() + b"\0" + hashlib.sha256(source[name]).digest())
     return digest.hexdigest()[:16]
+
+
+def disc_count(cfg):
+    """How many discs the game has (game.cfg's `discs`, the names of each; one if it has no such line)"""
+    return max(1, len([name for name in cfg.get("discs", "").split(",") if name.strip()]))
 
 
 def game_cfg(source):
@@ -205,6 +210,18 @@ def launcher_profile(root, source):
     if profile["start"]["program"] != programs or profile["prepare"]["program"] != programs or profile["prepare"]["done"] != done:
         raise ValueError(f"{PROFILE} is behind this build: its start and prepare program must be {json.dumps(programs)}, "
                          f"and its prepare.done {json.dumps(done)}")
+    # (a game of several discs: each disc its own input, disc1 to discN in game.cfg's order, told apart by a file only it
+    # has, and each given to both steps as --disc=)
+    count = disc_count(game_cfg(source))
+    if count > 1:
+        wanted = [f"disc{n}" for n in range(1, count + 1)]
+        inputs = [i for i in profile.get("inputs", []) if i.get("role") == "disc"]
+        checks = [i.get("check", {}).get("iso9660") for i in inputs]
+        arguments = [f"--disc={{input:{id}}}" for id in wanted]
+        if ([i["id"] for i in inputs] != wanted or not all(checks) or len(set(checks)) != count or
+                any(profile[step]["args"][1:] != arguments for step in ("start", "prepare"))):
+            raise ValueError(f"{PROFILE}: the game has {count} discs; its inputs must be {json.dumps(wanted)} (role disc), each "
+                             f"with an iso9660 check of its own, and start and prepare must give {json.dumps(arguments)}")
     return data
 
 
@@ -338,6 +355,7 @@ def windows_launcher(source, work, cxx, key, feed):
         f'#define EZ_RUNTIME_ID_W L"{revision}"\n'
         f'#define EZ_DISC_PRODUCT "{product}"\n'
         f'#define EZ_DISC_PRODUCT_W L"{product}"\n'
+        f'#define EZ_DISC_COUNT {disc_count(cfg)}\n'
         f'#define EZ_DISC_NAME_W {text(cfg["disc_name"])}\n'
         f'#define EZ_DISCLAIMER_W {text(cfg["disclaimer"])}\n'
         f'#define EZ_GAME_EXE_W {text(cfg["id"] + ".exe")}\n', encoding="ascii")
@@ -437,6 +455,7 @@ def linux_launcher(source, work, cxx, support, support_hash, revision, version):
         f'#define EZ_SUPPORT_SHA "{support_hash}"\n'
         f'#define EZ_RUNTIME_ID "{revision}"\n'
         f'#define EZ_DISC_PRODUCT "{product}"\n'
+        f'#define EZ_DISC_COUNT {disc_count(cfg)}\n'
         f'#define EZ_DISC_NAME {json.dumps(cfg["disc_name"])}\n'
         f'#define EZ_DISCLAIMER {json.dumps(cfg["disclaimer"])}\n'
         f'#define EZ_GAME_EXE {json.dumps(cfg["id"])}\n', encoding="ascii")

@@ -11,14 +11,16 @@
 //   Data/Tools/                      the build tools, if this PC had none to share
 //   Data/Installations/<16 digits>/  what is built from the disc (the digits: of what a build is made from),
 //                                    with MK-81076/native/enemyzero and MK-81076/ready in it
-//   Data/launcher.ini                the disc chosen and the options of the Options page
+//   Data/launcher.ini                the disc chosen, the other discs chosen by hand, and the options of the Options page
 //   Data/settings.ini, Data/saves/   the game's own settings and its saves
 //   Data/logs/                       setup.log and play.log
 //
 // With no arguments it opens its window. For RecompLauncher and for scripts, as the Windows launcher:
 //
-//   --prepare-content [--game=DISC] [--rebuild]   build; `progress <0..1> <text>` lines on standard output
-//   --play [--game=DISC] [...]                    start the game and wait for it (the options: LauncherWin.cpp's)
+//   --prepare-content [--disc=DISC ...] [--rebuild]
+//                                                 build; `progress <0..1> <text>` lines on standard output (the discs:
+//                                                 RecompLauncher's inputs disc1 to disc4, as LauncherWin.cpp says)
+//   --play [--disc=DISC ...] [...]                start the game and wait for it (the options: LauncherWin.cpp's)
 //   --screenshot PREFIX [PERCENT] [building]      draw each page into PREFIX-<page>.png; no window is shown
 //   --selftest PREFIX DISC                        set the game up from DISC as a click on Choose disc does, with
 //                                                 no window shown, and draw PREFIX-building.png and PREFIX-done.png
@@ -28,6 +30,7 @@
 // It has no updater of its own: RecompLauncher keeps it up to date, and otherwise the Build page leads to the
 // releases. Adapted from the Linux launcher of Mega Man 8 Recomp (github.com/desmou/MM8Recomp, GPL-3.0-only), by the
 // same maintainer.
+#include "Discs.h"
 #include "LinuxBundle.h"
 #include "LinuxView.h"
 #include "channel.h"
@@ -64,6 +67,9 @@ const char* const releases = "https://github.com/desmou/EZRecomp/releases/latest
 
 struct Options {
     fs::path disc;
+    // The game's other discs chosen by hand (launcher.ini's other_disc lines; for --play and --prepare-content, those
+    // RecompLauncher gives, not kept): they come before any found beside the disc (Discs.h)
+    std::vector<fs::path> by_hand;
     bool widescreen = false, fullscreen = false;
     // (for --play alone, not kept; -1: as settings.ini has it) VSync: 0 off, 1 on. Scaling: 0 sharp, 1 whole pixels, 2 smooth.
     // Smooth motion: 0 off, 1 60 pictures a second, 2 120
@@ -171,13 +177,17 @@ Options read_options() {
         if (equals == std::string::npos) continue;
         const std::string key = line.substr(0, equals), value = line.substr(equals + 1);
         if (key == "disc") o.disc = value;
+        else if (key == "other_disc") o.by_hand.emplace_back(value);
         else if (key == "fullscreen") o.fullscreen = value == "1";
         else if (key == "widescreen") o.widescreen = value == "1";
     }
     return o;
 }
 void save_options() {
-    write_setting(data / "launcher.ini", "disc=" + options.disc.string() + "\nfullscreen=" + (options.fullscreen ? "1" : "0") +
+    std::string others;
+    for (const fs::path& other : options.by_hand) others += "other_disc=" + other.string() + "\n";
+    write_setting(data / "launcher.ini", "disc=" + options.disc.string() + "\n" + others +
+                                              "fullscreen=" + (options.fullscreen ? "1" : "0") +
                                               "\nwidescreen=" + (options.widescreen ? "1" : "0") + "\n");
 }
 bool have_disc(const Options& o) {
@@ -249,12 +259,14 @@ void open_outside(const fs::path& path) {
 }
 
 // The setup worker's command line: bash runs the script that finds the build tools and builds.
-std::vector<std::string> setup(const fs::path& disc, bool again) {
+std::vector<std::string> setup(const fs::path& disc, bool again, const std::vector<fs::path>& by_hand) {
     bundle::unpack_support(source);
     fs::path shell = on_path("bash");
     if (shell.empty()) shell = "/bin/bash";
     std::vector<std::string> command{shell.string(), (source / "scripts/prepare_linux.sh").string(), "--managed", "--game",
                                      fs::absolute(disc).string(), "--build-root", root.string()};
+    // (the game's other discs, chosen by hand or beside it: the setup plays a recording from disc 0 too)
+    for (const fs::path& other : discs::others(disc, EZ_DISC_PRODUCT, by_hand)) command.insert(command.end(), {"--disc", fs::absolute(other).string()});
     if (again) command.push_back("--rebuild");
     return command;
 }
@@ -318,36 +330,60 @@ void stop_setup(bool now) {
 // For RecompLauncher's setup step, and for a script: the build, with its lines passed on as they come.
 int prepare_content(const std::vector<std::string>& args) {
     fs::path image;
+    std::vector<fs::path> given; // (RecompLauncher's discs, --disc= each: the first is built from, the rest go with it)
     bool again = false;
     for (size_t i = 1; i < args.size(); ++i) {
         if (args[i].rfind("--game=", 0) == 0) image = args[i].substr(7);
+        else if (args[i].rfind("--disc=", 0) == 0) given.emplace_back(args[i].substr(7));
         else if (args[i] == "--rebuild") again = true;
-        else throw std::runtime_error("Use --prepare-content --game=PATH.");
+        else throw std::runtime_error("Use --prepare-content --disc=PATH (once for each disc).");
+    }
+    // (the setup's refusal of the disc it builds from names RecompLauncher's input: the first disc, disc1)
+    const bool from_discs = image.empty() && !given.empty();
+    if (from_discs) {
+        image = given.front();
+        given.erase(given.begin());
     }
     if (image.empty() && built(region) && !again) {
         std::puts("progress 1 Already built");
         return 0;
     }
-    if (image.empty()) image = options.disc;
+    if (image.empty()) {
+        image = options.disc;
+        given = options.by_hand;
+    }
     if (image.empty()) throw std::runtime_error("Choose your Enemy Zero (USA) Saturn disc image to build the game.");
     std::puts("progress 0.001 Unpacking the launcher's files");
     std::fflush(stdout);
-    start(setup(image, again), true);
+    start(setup(image, again, given), true);
     std::ifstream log(log_path, std::ios::binary);
     if (!log) throw std::runtime_error("Could not read the setup log.");
     char buffer[8192];
+    std::string pending; // (a line not yet ended)
+    auto pass_on = [&](bool all) {
+        size_t end;
+        while ((end = pending.find('\n')) != std::string::npos || (all && !pending.empty())) {
+            std::string line = pending.substr(0, end == std::string::npos ? pending.size() : end + 1);
+            pending.erase(0, line.size());
+            if (from_discs && line.rfind("wrong-input game ", 0) == 0) line = "wrong-input disc1 " + line.substr(17);
+            std::fwrite(line.data(), 1, line.size(), stdout);
+        }
+        std::fflush(stdout);
+    };
     bool more = true;
     while (more) {
         more = running();
         if (more) SDL_Delay(200);
         log.clear();
-        while (log.read(buffer, sizeof(buffer)) || log.gcount()) std::fwrite(buffer, 1, size_t(log.gcount()), stdout);
-        std::fflush(stdout);
+        while (log.read(buffer, sizeof(buffer)) || log.gcount()) pending.append(buffer, size_t(log.gcount()));
+        pass_on(!more);
     }
     const int code = finish();
     if (!code) {
         other_builds(true);
         options.disc = fs::absolute(image);
+        options.by_hand.clear();
+        for (const fs::path& other : given) options.by_hand.push_back(fs::absolute(other));
         save_options();
     }
     return code;
@@ -361,6 +397,8 @@ std::vector<std::string> game(const Options& o) {
     // (its own files are named from the Data folder, which it is started in)
     std::vector<std::string> args{game_program(region).string(), "--disc", fs::absolute(o.disc).string(), "--backup",
                                   "saves/backup.bin", "--settings", "settings.ini"};
+    // (the game's other discs, chosen by hand or found beside the chosen one: the game gets each when it asks for it)
+    for (const fs::path& other : discs::others(o.disc, EZ_DISC_PRODUCT, o.by_hand)) args.insert(args.end(), {"--disc", fs::absolute(other).string()});
     if (o.widescreen) args.emplace_back("--widescreen");
     if (o.fullscreen) args.emplace_back("--fullscreen");
     std::string features;
@@ -373,10 +411,12 @@ std::vector<std::string> game(const Options& o) {
 
 int play(const std::vector<std::string>& args) {
     Options o = options;
+    std::vector<fs::path> given; // (RecompLauncher's discs, --disc= each: the first goes in the drive)
     if (env("RECOMPLAUNCHER_MODE") == "bigpicture") o.fullscreen = true;
     for (size_t i = 1; i < args.size(); ++i) {
         const auto& arg = args[i];
         if (arg.rfind("--game=", 0) == 0) o.disc = arg.substr(7);
+        else if (arg.rfind("--disc=", 0) == 0) given.emplace_back(arg.substr(7));
         else if (arg == "--fullscreen") o.fullscreen = true;
         else if (arg == "--windowed") o.fullscreen = false;
         else if (arg == "--aspect=16:9" || arg == "--aspect=4:3") o.widescreen = arg == "--aspect=16:9";
@@ -392,6 +432,10 @@ int play(const std::vector<std::string>& args) {
         else if (arg == "--smooth-motion=120") o.smooth = 2;
         else throw std::runtime_error("Unsupported Play option. Review your launch options.");
     }
+    if (!given.empty()) {
+        o.disc = given.front();
+        o.by_hand.assign(given.begin() + 1, given.end());
+    }
     start(game(o), false);
     return finish();
 }
@@ -401,11 +445,11 @@ int play(const std::vector<std::string>& args) {
 SDL_Window* window;
 std::mutex chosen_lock;
 struct Chosen {
-    int purpose = 0; // (0: none; 1: the Saturn disc)
+    int purpose = 0; // (0: none; 1: the Saturn disc; 2: one of its other discs, by hand)
     std::string path, error;
 };
 Chosen chosen;
-constexpr int choose_saturn = 1;
+constexpr int choose_saturn = 1, choose_by_hand = 2;
 
 void SDLCALL file_chosen(void* purpose, const char* const* files, int) {
     std::lock_guard<std::mutex> hold(chosen_lock);
@@ -427,7 +471,29 @@ void choose(int purpose) {
 
 void begin_setup(const fs::path& disc, bool again) {
     message.clear();
-    start(setup(disc, again), true);
+    start(setup(disc, again, options.by_hand), true);
+}
+
+// One of the game's other discs, from wherever it is: kept, and given to the game with the chosen one
+void choose_by_hand_disc(const fs::path& input) {
+    if (child || input.empty()) return;
+    std::string product, main_product;
+    int number = 0, main_number = 0;
+    if (!discs::identify(input, product, number) || product != EZ_DISC_PRODUCT || number < 1 || number > EZ_DISC_COUNT) {
+        message = "That image is not one of " EZ_DISC_NAME "'s discs.";
+        return;
+    }
+    if (discs::identify(options.disc, main_product, main_number) && main_number == number) {
+        message = "That is " + discs::name(number) + ", the disc chosen above. Choose another of the game's discs.";
+        return;
+    }
+    std::erase_if(options.by_hand, [&](const fs::path& other) {
+        int n = 0;
+        return !discs::identify(other, product, n) || n == number;
+    });
+    options.by_hand.push_back(fs::absolute(input));
+    save_options();
+    message = discs::name(number) + " chosen by hand: the game gets it with the disc above.";
 }
 
 void choose_disc(const fs::path& input) {
@@ -589,13 +655,19 @@ void frame(SDL_Renderer* renderer, float width, float height) {
                 open_outside(source / "README.md");
             });
         if (view::button("Releases page", 653, 228, 285, 38, Look::Plain, !managed)) clicked([] { open_outside(releases); });
-        view::label("Disc:  " + (options.disc.empty() ? std::string("none chosen") : options.disc.string()), 376, 286, 560, 22, true);
-        view::label("Data:  " + data.string(), 376, 310, 560, 22, true);
-        view::label("Version " EZ_VERSION "   ·   build " EZ_RUNTIME_ID, 376, 344, 560, 22, false, false);
+        view::label("Disc:  " + (options.disc.empty() ? std::string("none chosen")
+                                                     : discs::summary(options.disc) + "  (" + options.disc.string() + ")"),
+                    376, 280, 560, 22, true);
+        // (the line to choose a disc by hand: for discs not beside the chosen one)
+        view::label("Other discs:  " + discs::others_line(options.disc, EZ_DISC_PRODUCT, options.by_hand, EZ_DISC_COUNT), 376, 306, 392,
+                    22, true);
+        if (view::button("Choose by hand…", 778, 300, 160, 32, Look::Plain, idle)) clicked([] { choose(choose_by_hand); });
+        view::label("Data:  " + data.string(), 376, 338, 560, 22, true);
+        view::label("Version " EZ_VERSION "   ·   build " EZ_RUNTIME_ID, 376, 364, 560, 22, false, false);
         view::label(managed ? "RecompLauncher keeps this up to date."
                             : "This program does not update itself: new versions are on the releases page.",
-                    376, 370, 560, 22, false, false, true);
-        view::label(EZ_DISCLAIMER, 376, 410, 560, 66, false, true, true);
+                    376, 388, 560, 22, false, false, true);
+        view::label(EZ_DISCLAIMER, 376, 424, 560, 66, false, true, true);
     }
     view::label(line, 48, 522, 922, 43);
 
@@ -623,6 +695,8 @@ void tick() {
                   "). Drop the disc image on this window instead, or start the launcher with its path.";
     else if (got.purpose == choose_saturn)
         clicked([&] { choose_disc(got.path); });
+    else if (got.purpose == choose_by_hand)
+        clicked([&] { choose_by_hand_disc(got.path); });
 
     if (!child) return;
     if (running()) {

@@ -8,8 +8,8 @@ game, what was made and how it was checked. The table says where each step is.
 | Step | What | State |
 | --- | --- | --- |
 | 1 | Scaffold: the repository, the toolkit clone, `play.cmd` | Done |
-| 2 | Boot and translate: every scene on translated code | Under way |
-| 3 | Four discs | Not started |
+| 2 | Boot and translate: every scene on translated code | Under way: the setup's two recordings run entirely on translated code; later scenes to come |
+| 3 | Four discs | Done, but for the ends of Disc 1 and Disc 2 (not yet reached) |
 | 4 | Controls (and the 3D Control Pad) | Not started |
 | 5 | Features | Not started |
 | 6 | Launchers | Not started |
@@ -77,3 +77,90 @@ it is single-player, and the launcher look follows the sibling ports, which are 
 - START on disc 0 shows "Insert disc 1 to begin game" and waits for the disc to be changed.
 - Disc 1 boots by itself to a title of its own (NEW GAME, LOAD), then a level (NORMAL, EASY, BEGINNER), and
   the game begins: a movie, then Laura's room. Disc 0 is not needed to play.
+- 0.BIN, the program, is the same on all four discs, and so are the rooms, models and sounds: only the movies
+  differ. What a disc does is judged from the number in its header, which the game keeps at `0x06097716`
+  beside its mode (`0x06097714`, the main loop's dispatch at `0x060301C4`: 6 the title, 2 the backup check).
+- The 3D part plays on translated code too: the training (disc 0's title, TRAINING) has a level card, then a
+  wireframe maze with a turning map at the bottom left, in which Laura walks, turns, runs, sidesteps, looks up
+  and draws and fires the gun.
+
+### Made
+
+- Three recordings in `games/enemyzero/movies/`, button presses only:
+  - `disc1_new_game.txt` (Disc 1, 10600 frames): NEW GAME, NORMAL, the opening movie, and Laura's room:
+    walking, turning, the item list, examining. A setup recording.
+  - `disc0_training.txt` (Disc 0, 10000 frames): TRAINING, level 1, and the maze: walking, turning, the gun
+    drawn and fired, sidestepping, running, looking up. A setup recording: the 3D part's code, which Disc 1's
+    start does not reach.
+  - `disc0_to_disc1.txt` (Disc 0 with the other discs, 5000 frames): NEW GAME, the ATTENTION screen, the port
+    putting Disc 1 in, the CD player and Disc 1's title. A check recording.
+- The setup plays each setup recording on its own disc (`scripts/build_game.py`, `tools/dev.py`: `RECORDINGS`
+  lists the disc of each). A recording whose disc is missing is left out: the code only it reaches is then
+  left to the interpreter, which runs it more slowly, and the setup says so.
+- A fix in the toolkit (`441fc83`): a write to the other CPU's SINIT or MINIT in a branch's delay slot asks
+  for the other CPU's turn, and the translated code had lost that request where the interpreter kept it.
+  Enemy Zero's master does this, and `disc1_new_game`'s check parted at frame 4350 by one register of the
+  slave's.
+
+### Checked
+
+- `--stats` over the two setup recordings: `interpreted 0` on both (373 million and 368 million block runs).
+  6942 blocks are recorded by the setup.
+- `python tools/dev.py check` passes on all three recordings: interpreter and translated code alike, two runs
+  alike.
+- Mega Man 8 Recomp (`title_and_menu`, `opening_stage`) and Shining the Holy Ark Recomp (`title_and_opening`)
+  pass their checks against the clone with the fix, and their frame hashes are the same bytes as before it.
+
+### Still to do
+
+- The later scenes GOAL.md lists (VPS, an enemy killed, Laura hurt and killed, GAMEOVER.AVI, the network and
+  crew databases, a voice-recorder save read back, the ending), each with a recording. They are far into the
+  game: they come with the features that need them (step 5).
+- `tools/devsaves.py`, as Mega Man 8 Recomp's.
+
+## Step 3: the four discs
+
+All of it is in [DISCS.md](DISCS.md). In short:
+
+### Made
+
+- In the toolkit, in commits of their own with nothing of Enemy Zero's in them, for Deep Fear too:
+  - `af136be`: the drive's tray. Opening and closing it as a Saturn's drive does (status 0x06 while it is
+    open, DCHG raised), the BIOS's CD player (SYS_EXECDMP, which games call on DCHG), a disc read anew when it
+    is put in, and save states that keep which disc is in.
+  - `3462286`: `--disc` once for each disc, game.cfg's `discs` (their names), the menu's **Game › Change
+    disc** page with a **Put in Disc N** row for each disc given, `Game::wantedDisc` (a game's hook that says
+    which disc it asks for, which the port then puts in once), and a message on screen when the game asks for
+    a disc the port was not given.
+  - `e6f5295`: the toolkit's own launcher gives a game the other discs found beside the one chosen.
+  - `cc91ea9`: `check.sh` gives every run the game's other discs, for a recording that changes discs.
+- `games/enemyzero/src/discs.cpp`: which disc the game asks for. The ATTENTION screen (the title's step 35 or
+  36) has been up for 2.5 seconds, and the disc is Disc 1 after Disc 0, or else the one the story's count of
+  events (`0x0607CF90`) belongs to: 0 Disc 1, 180 Disc 2, 289 Disc 3, the values the title checks before it
+  goes on (`0x0600EDB8`).
+- The launchers: Choose disc… takes any of the four and finds the others in its folder, the folders in it and
+  the folders beside it. The Build page has an **Other discs** line that says which were found, which were
+  chosen by hand and which are missing, and **Choose by hand…** to pick one from anywhere (kept in
+  `launcher.ini`). `--play` and `--prepare-content` take `--disc` once for each disc, for RecompLauncher.
+- `recomplauncher.json`: four inputs of the role `disc`, `disc1` to `disc4`, each checked by a file only that
+  disc has (`OPEN1.AVI`, `LAURAS.AVI`, `GOBRIDGE.AVI`, `END.AVI`, each in its disc's top folder alone), and
+  given to both steps as `--disc=`. `launcher/package.py` refuses a file whose disc lines do not match
+  `game.cfg`.
+
+### Checked
+
+- NEW GAME on Disc 0: the ATTENTION screen, Disc 1 put in at frame 3644, the CD player, Disc 1's title
+  (`disc0_to_disc1.txt`, checked by `dev.py check`).
+- NEW GAME on Disc 2 with no save: "This is disc 2. Insert disc 1 to begin.", and the port puts Disc 1 in.
+- A save state made after the change, loaded in a port started with Disc 0 first: Disc 1's title, and NEW
+  GAME plays Disc 1's own movie.
+- The missing disc: with Disc 1 not given, the message on screen and in the log.
+- The launchers' Build page drawn with all discs beside the chosen one, and with one chosen by hand and two
+  missing; both launchers built.
+
+### Not yet seen
+
+- The ends of Disc 1 and Disc 2: the same screen and the same count, answered by the same rule, but no test
+  has played that far. The menu's Change disc is there if the port does not change the disc there.
+- A voice-recorder save made on one disc and loaded from another. The backup memory is one file for all four
+  discs, so it can be; the game's own LOAD on another disc then asks for the save's disc, by the same rule.
