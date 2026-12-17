@@ -29,16 +29,22 @@ so does an input recording that leads to it (`--record FILE` when the game is st
 
 ## Checking a change
 
-The game cannot run in CI, which has no disc. On your own computer, with your disc:
+The game cannot run in CI, which has no disc. On your own computer, with your discs (Disc 0 in
+`local.mk` or `--disc`, and the other three beside it):
 
 ```sh
-python tools/dev.py check 9000 games/enemyzero/movies/title_and_opening.txt
-# or: make check FRAMES=9000 MOVIE=games/enemyzero/movies/title_and_opening.txt
+python tools/dev.py check 10600 games/enemyzero/movies/disc1_new_game.txt
+python tools/dev.py check 10000 games/enemyzero/movies/disc0_training.txt
+python tools/dev.py check 5000 games/enemyzero/movies/disc0_to_disc1.txt
+# or: make check FRAMES=10000 MOVIE=games/enemyzero/movies/disc0_training.txt
 ```
 
-It must say OK twice: the interpreter and the translated code give the same state for every frame,
-and two runs are alike. The recording is 27,000 frames long (power on to a walk in the first mine);
-a change to what happens past the title is checked with all of it.
+Each must say OK twice: the interpreter and the translated code give the same state for every frame,
+and two runs are alike. `dev.py` plays each recording from its own disc. `disc1_new_game` is Disc 1's
+start (the opening film and Laura's room), `disc0_training` the training's corridors, and
+`disc0_to_disc1` a change of disc. A change to the toolkit's shared code is checked on Mega Man 8 Recomp's
+and Shining the Holy Ark Recomp's recordings as well, as [docs/ENHANCEMENTS.md](docs/ENHANCEMENTS.md)
+says.
 
 ## License
 

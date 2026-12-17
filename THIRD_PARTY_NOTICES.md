@@ -5,8 +5,9 @@ This project is built on [satrecomp](https://github.com/tmcleroy/satrecomp) by T
 `satrecomp/COMMIT` records the commit it came from.
 
 The copy is not satrecomp as published: it is satrecomp at commit `0a17107` with changes made for
-[Mega Man 8 Recomp](https://github.com/desmou/MM8Recomp) (GPL-3.0-only, by this project's maintainer)
-from 2026-12-10, and for this project from 2026-12-14, all under the same license:
+[Mega Man 8 Recomp](https://github.com/desmou/MM8Recomp) from 2026-12-10, for
+[Shining the Holy Ark Recomp](https://github.com/desmou/STHARecomp) from 2026-12-14 (both GPL-3.0-only, by
+this project's maintainer), and for this project from 2026-12-16, all under the same license:
 
 - vertical cell scroll for the VDP2's NBG0 and NBG1;
 - widescreen for a game without a 3D floor, which a game's sources can mark experimental;
@@ -16,11 +17,18 @@ from 2026-12-10, and for this project from 2026-12-14, all under the same licens
 - a VSync setting on the launcher;
 - a filter on the data sectors the CD drive reads;
 - rumble that a game's sources ask for, passed to the gamepad;
-- for this game: the CD drive's "set filter range" command, and mosaic of 1 by 1 dots not counted as
-  left undone; widescreen for a 3D view drawn inside a user clipping rectangle (the rectangle, and a
-  VDP2 window that matches it, widened with the picture, and the rest of the VDP1's work kept to 4:3); and
-  smooth motion drawn by the game itself (the frames that made a picture run again from a copy of the
-  machine, with the game's camera part of the way, and what the VDP1 draws then shown in between).
+- for Shining the Holy Ark: the CD drive's "set filter range" command, and mosaic of 1 by 1 dots not
+  counted as left undone; widescreen for a 3D view drawn inside a user clipping rectangle (the rectangle,
+  and a VDP2 window that matches it, widened with the picture, and the rest of the VDP1's work kept to
+  4:3); smooth motion drawn by the game itself (the frames that made a picture run again from a copy of
+  the machine, with the game's camera part of the way, and what the VDP1 draws then shown in between);
+  and an FPS counter;
+- for this game: a game on several discs (the drive's tray and a disc changed in it, the BIOS's CD
+  player, `--disc` for each disc, the menu's Change disc page, the game's request for a disc followed,
+  the launcher's finding the other discs, and `check.sh` giving them to every run); a fix in the
+  translated code (a write to the other CPU's SINIT or MINIT in a branch's delay slot gives that CPU its
+  turn, as in the interpreter); and the 3D Control Pad, in analog or digital mode, for a game that reads
+  it.
 
 Everything the toolkit itself includes or downloads when building (SDL 3, Dear ImGui, libchdr, the
 Inter font and others) is listed, with its license, in
@@ -29,8 +37,9 @@ Inter font and others) is listed, with its license, in
 A program given out as a binary must carry those licenses.
 
 The launchers in `launcher/`, and the setup in `scripts/` (`build_game.py`, `prepare_windows.ps1` and
-`prepare_linux.sh`), are adapted from Mega Man 8 Recomp's (GPL-3.0-only, by this project's maintainer),
-whose Windows launcher and setup scripts were in turn adapted from those of
+`prepare_linux.sh`), are adapted from Shining the Holy Ark Recomp's, which are Mega Man 8 Recomp's
+(both GPL-3.0-only, by this project's maintainer), whose Windows launcher and setup scripts were in turn
+adapted from those of
 [Command Mission Recomp](https://github.com/desmou/MMXCMRecomp) (GPL-3.0-only, the same maintainer).
 The Windows launcher has zlib linked into it (the zlib license). It also carries the updater,
 [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4's `WinSparkle.dll` (MIT license, with expat, MIT
