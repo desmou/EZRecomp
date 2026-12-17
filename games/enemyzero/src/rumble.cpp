@@ -8,16 +8,17 @@
 //
 // The Saturn's pad had no motor, so the game never asks for this. Each moment is caught where the game's code asks
 // for its sound: RequestSound (the sound's number in r4) is left to run as it is, and its caller says what happened
-// (the gun's code asks for the shot at kShotCaller and the discharge at kDischargeCaller, whichever scene it is in).
-// Whether the shot was charged is the gun's count while A was held, read once a frame (the record at kGun: the game
-// asks for the charge's sound at kCharged, and the shot then is a charged one). A save state loaded starts that count
-// again, so that a state loaded with the gun up is not taken for a charge.
+// (the gun's code asks for the shot at kShotCaller and the discharge at kDischargeCaller, whichever scene it is in:
+// enemyzero.h). Whether the shot was charged is the gun's count while A was held, read once a frame (the record at
+// kGun: the game asks for the charge's sound at kCharged, and the shot then is a charged one). A save state loaded
+// starts that count again, so that a state loaded with the gun up is not taken for a charge.
 //
 // Not yet: Laura hurt or killed, an enemy killed, the VPS's pulse. They come in the story past where the recordings
 // reach (docs/RUMBLE.md).
 #include <cstdint>
 #include <iterator>
 
+#include "enemyzero.h"
 #include "game.h"
 #include "lift.h"
 #include "parts.h"
@@ -25,18 +26,6 @@
 namespace enemyzero {
 
 namespace {
-    // RequestSound(number r4, volume r5): sets the sound's request in the table at 0x060726C0, which the sound
-    // manager (0x0603197C) plays at the end of the frame
-    constexpr uint32_t kRequestSound = 0x060312B4, kRequestSoundSize = 0x38;
-    constexpr uint64_t kRequestSoundHash = 0x5EDEE63485EFC88Cull;
-    constexpr uint32_t kShotCaller = 0x06026AD8;      // (the return address of the gun's call for the shot, sound 5)
-    constexpr uint32_t kDischargeCaller = 0x06026976; // (the charge held too long, sound 6)
-    // The gun: its state in bits 16-19 of the word at kGunState (1 while A is held and the gun is up), and the
-    // count of its state, a 16-bit word at kGun + 2 (one every other frame: the game runs at 30)
-    constexpr uint32_t kGunState = 0x06083E30, kGun = 0x06088200;
-    constexpr uint32_t kGunUp = 1;
-    constexpr uint16_t kCharged = 8; // (the count at which the game asks for the charge's sound, 4)
-
     uint64_t g_loads = 0;
     uint16_t g_charge = 0; // (the gun's count the last frame it was up)
     void (*g_frameBefore)() = nullptr;
@@ -69,7 +58,7 @@ namespace {
             g_charge = 0;
             return;
         }
-        if (((satrecomp::Ram32(kGunState) >> 16) & 0xF) == kGunUp) {
+        if (((satrecomp::Ram32(kLaura) >> 16) & 0xF) == kGunUp) {
             g_charge = satrecomp::Ram16(kGun + 2);
         }
     }

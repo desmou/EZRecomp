@@ -11,7 +11,7 @@ game, what was made and how it was checked. The table says where each step is.
 | 2 | Boot and translate: every scene on translated code | Under way: the setup's two recordings run entirely on translated code; later scenes to come |
 | 3 | Four discs | Done, but for the ends of Disc 1 and Disc 2 (not yet reached) |
 | 4 | Controls (and the 3D Control Pad) | Done: the 3D Control Pad in the toolkit, the Controls tables; a real pad not yet tried ([Step 4](#step-4-controls)) |
-| 5 | Features | Not started |
+| 5 | Features | Under way: rumble for the gun, widescreen (experimental), the FPS counter checked, the write-ups; smooth motion Stopped, tried and waiting on the maintainer ([Step 5](#step-5-features), question below) |
 | 6 | Launchers | Done: updates on with a new key, artwork drawn in code; not yet played through ([Step 6](#step-6-launchers)) |
 | 7 | RecompLauncher and packaging | Not started |
 | 8 | Verify and document | Not started |
@@ -56,7 +56,7 @@ Deep Fear's port needs the same two toolkit features as this one (multi-disc gam
 On 2026-12-16 its branch `df` had a PAL Saturn (`e1d14f2`) and more of the CD drive's selector (`b541f33`),
 but neither multi-disc games nor the 3D pad. So `ez` starts from `stha`, and this port builds both, in commits
 of their own that hold nothing of Enemy Zero's, so that Deep Fear can take them. They are listed here as they
-are made.
+are made. Later the same day `df` gained both of its own: [open question 2](#open-questions).
 
 ### What upstream has added since `stha`
 
@@ -210,6 +210,134 @@ All of it is in [CONTROLS.md](CONTROLS.md). In short:
 
 - A real gamepad's stick and triggers, and how Automatic's switching feels: only you can try that.
 
+## Step 5: features
+
+| Feature | State |
+| --- | --- |
+| Rumble | Done for Laura's gun; Laura hurt or killed, an enemy killed and the VPS's pulse not found yet ([RUMBLE.md](RUMBLE.md)) |
+| Widescreen (experimental) | Done for the training's corridors; the ship's corridors not seen yet ([WIDESCREEN.md](WIDESCREEN.md)) |
+| Smooth motion | Stopped: tried on a corridor walk, behind a hidden switch; the decision is the maintainer's (question below) |
+| FPS counter | Done: it reads right here |
+| VDP1 shadow and half transparency on the GPU | Not needed: the game uses neither |
+| Mesh as transparency | Not needed: the game draws no mesh |
+| Custom soundtrack | Not needed: the game plays no CD audio |
+| Write-ups | Done (below) |
+
+### Rumble
+
+**Found.** The game asks for each sound through one routine, `RequestSound` (`0x060312B4`, the sound's
+number in r4), and the code that asks says what happened: the gun fired (sound 5, asked from
+`0x06026AD4`), the gun charging (4) and the charge held too long (6). The gun's record at `0x06088200`
+counts while A is held; at 8 (about 19 frames) the game plays the charge's sound. Laura's record is at
+`0x06083E30` (all in `games/enemyzero/src/enemyzero.h`).
+
+**Made.** `games/enemyzero/src/rumble.cpp`: a lift on `RequestSound` that changes nothing and goes by its
+caller. A shot fired charged is medium (0.18 s), one fired before the charge light (0.1 s, the small
+motor), a discharge strong (0.5 s): Mega Man 8 Recomp's and STHA Recomp's strengths. A save state loaded
+starts the charge's count again; frames run ahead are not watched.
+
+**Checked.** With `SATRECOMP_RUMBLE_LOG=1`: A held for 6, 20 and 140 frames in the training gave the
+light, the medium and the strong rumble; the training recording gave 14 medium ones, one for each of its
+shots, and the Disc 1 recording none. The frame hashes over the training recording are the same with the
+lift and with `SATRECOMP_NO_LIFTS=1`.
+
+**Not found yet.** Laura hurt, Laura killed, an enemy killed, and the VPS's beep for a pulse. Each needs
+an enemy met. The training's one enemy was never met: it did not come in 200 seconds of standing still,
+nor in four random runs of 30,000 frames, and the training's map shows only walls. The story's first
+enemy is past where the recordings reach. When a recording gets there, the same lift is the place to
+catch them: the enemies' cries and the VPS's beep come through `RequestSound` too.
+
+### Widescreen (experimental)
+
+**Found.** The corridors are the VDP1's polygons inside a rectangle 32 dots in from the sides
+(32,40 to 320,184 of 352 by 224). The rooms and the films are pictures made beforehand, at a fixed size.
+
+**Made.** `games/enemyzero/src/widescreen.cpp` tells the toolkit (`Game::wideViewClip`), as STHA Recomp
+does: in widescreen the view is widened with the picture, and the rest stays in 4:3. No toolkit change.
+
+**Checked.** The training's corridors fill the 16:9 picture, and the 4:3 part of the view is identical to
+the 4:3 picture's in 50 of 50 pictures of a walk and a turn. The title, the menus, the level cards, the
+films and Laura's room stay 4:3 in the middle. The rest is in [WIDESCREEN.md](WIDESCREEN.md)'s known
+issues: the ship's corridors not seen yet, and the training's map left where 4:3 has it.
+
+### Smooth motion: tried, and waiting
+
+**Measured.** In the corridors the game makes a picture of its 3D every other frame, 30 a second, and the
+camera with it: a step moves Laura 12.0 a picture (a cell is 256.0), a turn at most 4.2 degrees a picture.
+The rooms have no 3D camera at all: their pictures were made beforehand. The films are 15 a second. So
+smooth motion can only ever be for the corridors.
+
+**Tried.** `games/enemyzero/src/motion.cpp` does what STHA Recomp's does, with the camera the game hands
+to SGL's `slLookAt` (`0x06056118`): in a run again, the eye, the point looked at and the roll are put part
+of the way from the picture before's. It is there only with `EZ_SMOOTH_MOTION=1`; without it, the menu has
+no Smooth motion and nothing of it runs.
+
+- Over a walk and a turn in the training's first corridor, every picture in between is identical to the
+  camera test's (`EZ_CAMERA_TEST`) at the same fraction: 52 of 52 at 60; at 120, each picture's three at
+  one quarter, one half and three quarters. In widescreen too, 50 of 50.
+- Over the training recording at 120, only the corridors' pictures got pictures in between (2,105, from
+  frame 4,316 to 9,866); the two level starts were cuts. Over the Disc 1 recording, no picture had a
+  camera.
+- The game runs as ever: every frame's memory and processors are the same at 120 as off, over the whole
+  training recording.
+- The time (an i9-12900K, no window, the picture drawn), over 520 frames of walking and turning: 3.4 ms a
+  frame off, 6.9 at 60 and 12.0 at 120. A frame lasts 16.7 ms. At 120, the three runs all fall in the frame
+  in which the game drew, as in STHA Recomp, so a window in time with a 120 Hz screen may lose speed while
+  walking, as STHA Recomp's does (its [SMOOTH_MOTION.md](https://github.com/desmou/STHARecomp/blob/main/docs/SMOOTH_MOTION.md)).
+
+**Question for the maintainer:** make smooth motion a setting of this game as STHA Recomp has it (Off, 60,
+120 on the menu's Display page, the launcher's Options page and RecompLauncher's `smooth`, off by
+default), keep it behind `EZ_SMOOTH_MOTION=1` until the ship's corridors have been seen, or leave it out?
+The recommendation is the first. The corridors are where Laura moves and where 30 pictures a second shows
+most, the pictures are the game's own and exact, it costs little, and the toolkit already has everything
+for it. Its text should say it is for the corridors: the rooms and films stay as they are.
+
+### FPS counter
+
+Read in a hidden window: 59.8 FPS, 59.8 GAME and 29.9 NEW in the training's corridors, 0 NEW in the films,
+29.5 to 59.8 in Laura's room while something is drawn over its picture. These are the rates the game has,
+so the counter reads right. Nothing changed.
+
+### What does not apply
+
+- **VDP1 shadow and half transparency on the GPU.** With `--video gpu` over both setup recordings, the
+  renderer reported no command in a mode it does not draw (shadow, half transparency, MSB on). So no
+  toolkit change; Mega Man 8 and STHA Recomp are left alone.
+- **Mesh as transparency.** Counted over both recordings (a counter added for the purpose and taken out
+  again): not one VDP1 command with mesh. The game's enemies are unseen, not meshed.
+- **Custom soundtrack.** Each disc's second track is the Saturn's 8-second warning for CD players. Over
+  both recordings every Play command the game sent the drive starts in the data track. The music is the
+  sound processor's own and the voices are files, so there is nothing for a soundtrack to replace, and the
+  toolkit offers none (the game's sources name no songs).
+
+### Write-ups
+
+- **An on-screen VPS.** The VPS, the sensor Laura carries, tells where an unseen enemy is by its beeps
+  alone, which leaves out players who cannot hear them well. An aid could show the same thing: a
+  ring over the picture (the toolkit's `SetHudCircles`) with a mark where the sound points, off by default
+  on the Controls page. It would change nothing in the game: the beeps come through `RequestSound`, and
+  the enemy's place is in memory. **Recommendation:** do it once a recording reaches the story's first
+  enemy, so that the beeps and the enemy's record can be found; until then there is nothing to read.
+- **Japanese voices.** Mega Man 8 Recomp's undub takes the Japanese disc's voices. Here the voices are in
+  the films' sound (`*.AVI`) and in the AIFF files, and the American version shows no subtitles. So an
+  undub would leave English players with Japanese speech and nothing to read, unless the port drew
+  subtitles of its own: a translation, and far more work. **Recommendation:** not for now. Worth looking at only with a Japanese
+  disc set at hand, to see whether its files match these by name and length.
+- **Disc 0's `BMP` pictures.** 83 Windows bitmaps, `001.BMP` to `083.BMP`, 640 by 320 in 24-bit colour:
+  the game's rendered scenes as stills, for a computer (the Saturn game does not read them). Some show
+  scenes from late in the story. **Recommendation:** the launcher should not show them. Its picture is
+  drawn in code by rule, they spoil the story, and a gallery is a feature nobody asked for. A player can
+  open them from the disc with any picture viewer.
+- **Loading waits.** The toolkit's drive reads at the Saturn's double speed, so the game's waits are as
+  they were. Its films stream from the disc at that speed, so a faster drive would not help them, only the
+  loads between rooms and corridors. A lift on the game's file reads could make those instant, but it would
+  change the machine's timing, and recordings replay only on the timing they were made with: it would have
+  to be a setting, off by default, and the recordings checked with it off. **Recommendation:** leave it
+  until the loads have been timed in the story; none has been timed yet.
+- **Saturn bugs and slowdowns.** None seen in the recordings: the corridors keep their 30 pictures a
+  second (NEW 29.9) and nothing went wrong in them. **Recommendation:** none to make yet; to look at again
+  with the story's recordings, and from what players report.
+
 ## Step 6: launchers
 
 ### Made
@@ -234,3 +362,22 @@ All of it is in [CONTROLS.md](CONTROLS.md). In short:
 
 - A player going through either launcher, and an update made and installed: the first can come with the
   release after 0.1.0.
+
+## Open questions
+
+For the maintainer, gathered from the steps above, each with its recommendation.
+
+1. **Smooth motion** ([step 5](#smooth-motion-tried-and-waiting)): make it a setting as STHA Recomp has it
+   (Off, 60, 120; the menu, the launcher's Options page and RecompLauncher's `smooth`; off by default), keep
+   it behind `EZ_SMOOTH_MOTION=1` until the ship's corridors have been seen, or leave it out? Recommended:
+   the first.
+2. **Deep Fear's toolkit branch has both features too.** While `ez` was being made, `df` gained its own game
+   on several discs (`f99a0a2`: `--other-disc`, `AskForDisc`, the console started again from the new disc)
+   and its own 3D Control Pad (`6ff8856`). `ez`'s are `--disc` given once for each disc, `Game::wantedDisc`
+   with the tray opened and closed as the game waits for it, and `Game::analogPad` with the Control pad
+   setting. Upstream should get one of each. Recommended: decide when the first of the two goes upstream, by
+   which fits both games; `wantedDisc` and `AskForDisc` are the same idea seen from the two sides, and either
+   can carry the other game, checked on both games' recordings. Nothing was changed on `df`.
+3. **The training's map in widescreen** stays where 4:3 has it, inside the wide view
+   ([WIDESCREEN.md](WIDESCREEN.md)). Moving it to the edge needs a toolkit change (moving chosen VDP1 sprites
+   in widescreen). Recommended: not for now; it is only in the training.

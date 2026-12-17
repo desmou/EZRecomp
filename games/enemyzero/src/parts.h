@@ -7,5 +7,7 @@ namespace enemyzero {
 void RegisterDiscs();    // discs.cpp: which disc the game asks for
 void RegisterControls(); // controls.cpp: the 3D Control Pad
 void RegisterRumble();   // rumble.cpp: the gamepad shakes
+void RegisterMotion();   // motion.cpp: smooth motion in the corridors (a trial)
+void RegisterWidescreen(); // widescreen.cpp: the corridors' view at 16:9
 
 } // namespace enemyzero

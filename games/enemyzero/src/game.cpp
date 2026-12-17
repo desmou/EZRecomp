@@ -23,6 +23,11 @@ void CountFrame() {
 } // namespace
 
 void RegisterGame() {
+    static bool registered = false;
+    if (registered) {
+        return; // (the toolkit can call it twice: the lifts and the frame hook are registered once)
+    }
+    registered = true;
     // (first: the parts that watch every frame keep the hook they find and call it)
     if (const char *every = std::getenv("EZ_FRAME_PROGRESS")) {
         g_every = std::strtoull(every, nullptr, 10);
@@ -33,6 +38,8 @@ void RegisterGame() {
     enemyzero::RegisterDiscs();
     enemyzero::RegisterControls();
     enemyzero::RegisterRumble();
+    enemyzero::RegisterMotion();
+    enemyzero::RegisterWidescreen();
 }
 
 } // namespace satrecomp
