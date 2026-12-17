@@ -151,7 +151,26 @@ def check_disc(image, cfg):
         raise WrongInput(f"That disc is a different game or release ({title or product}), not {name} ({cfg['disc_product']}).")
     if version != cfg["disc_version"]:
         raise WrongInput(f"That is {name} in another version ({version}) than the one this port is made from ({cfg['disc_version']}).")
-    return product, version
+    # (which of the game's four discs: the header's "CD-n/4")
+    number = re.match(r"CD-(\d+)/", field(0x38, 8))
+    return product, version, int(number.group(1)) if number else 0
+
+
+def find_discs(image, given, cfg):
+    """The game's discs by number: the one chosen, those given with --disc, and those in the folders beside the chosen
+    one's (or with it), each checked as the chosen one is."""
+    discs = {}
+    candidates = [image, *given]
+    top = image.parent.parent
+    for pattern in ("*.cue", "*/*.cue", "*.iso", "*/*.iso"):
+        candidates += sorted(top.glob(pattern))
+    for candidate in candidates:
+        try:
+            number = check_disc(candidate.resolve(), cfg)[2]
+        except (WrongInput, OSError):
+            continue
+        discs.setdefault(number, candidate.resolve())
+    return discs
 
 
 def source_id():
@@ -204,6 +223,8 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--game", type=Path, required=True, help="your Enemy Zero (USA) Saturn disc image: its .cue file, or an .iso")
+    parser.add_argument("--disc", type=Path, action="append", default=[],
+                        help="another of the game's discs (up to three); otherwise they are looked for beside --game")
     parser.add_argument("--build-root", type=Path, required=True, help="the folder everything made from the disc is kept in")
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 1, 16))
     parser.add_argument("--rebuild", action="store_true", help="build again, even if a finished build is there")
@@ -270,7 +291,9 @@ def main():
         cfg = game_cfg()
         progress(0.01, "Checking your disc")
         image = args.game.resolve()
-        product, version = check_disc(image, cfg)
+        product, version, _ = check_disc(image, cfg)
+        # (each recording is played from its own disc: those of the four that can be found)
+        discs = find_discs(image, args.disc, cfg)
         say(f"Identified {cfg['disc_name']}: {product} {version}")
         plain = "this PC's language setting for older programs does not have"
         image = for_game(image)
@@ -327,14 +350,22 @@ def main():
             generate()
             build("Building the game", 0.06, BUILT)
             # (the recordings share out their part of the bar by their frames)
-            total, played = sum(frames for _, frames in RECORDINGS), 0
-            for name, frames in RECORDINGS:
+            playable = [(name, frames, for_game(discs[number])) for name, frames, number in RECORDINGS
+                        if number in discs and for_game(discs[number]) is not None]
+            if not playable:
+                raise WrongInput("The setup plays disc 1 (or disc 0) to find the game's code, and neither was found: put "
+                                 "the discs' folders side by side and choose one of them.")
+            total, played = sum(frames for _, frames, _ in playable), 0
+            for name, frames, disc in playable:
                 low = BUILT + (FOUND - BUILT) * played / total
                 high = BUILT + (FOUND - BUILT) * (played + frames) / total
                 progress(low, "Finding the game's code on your disc")
-                run([exe, "--disc", image, "--record-blocks", blocks, "--headless", "--frames", str(frames), "--movie",
+                run([exe, "--disc", disc, "--record-blocks", blocks, "--headless", "--frames", str(frames), "--movie",
                      ROOT / "games" / GAME / "movies" / name], "Finding the game's code on your disc", low, high, region, frames)
                 played += frames
+            if len(playable) < len(RECORDINGS):
+                say("Disc 0 or disc 1 was not found beside the one chosen: the code that only its recording reaches "
+                    "is left to the interpreter, which runs it more slowly")
             if not blocks.is_file() or blocks.stat().st_size == 0:
                 raise ValueError("No code of the game was found: the game did not start from this disc image.")
             progress(FOUND, "Translating the game's code")
@@ -342,8 +373,8 @@ def main():
             build("Building the game with its code translated", FOUND + 0.02, 0.95)
 
             progress(0.96, "Starting the game once, with no window")
-            name = RECORDINGS[0][0]
-            test = subprocess.run([str(exe), "--disc", str(image), "--headless", "--frames", str(SMOKE_FRAMES), "--stats",
+            name, _, disc = playable[0]
+            test = subprocess.run([str(exe), "--disc", str(disc), "--headless", "--frames", str(SMOKE_FRAMES), "--stats",
                                    "--movie", str(ROOT / "games" / GAME / "movies" / name)], cwd=region,
                                   capture_output=True, encoding="utf-8", errors="replace")
             runs = re.search(r"block runs: recompiled (\d+) \(([\d.]+)%\), interpreted (\d+)", test.stdout + test.stderr)

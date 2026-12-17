@@ -1,0 +1,16 @@
+# Disc 0 (CD-1/4) from power on, with the other three discs given: Start past the opening, right three times
+# round the title's menu and Start (NEW GAME): the ATTENTION screen ("insert disc 1"), Disc 1 put in by the port
+# 150 frames later (frame 3644), the CD player, and Disc 1's title, Start at 4500. 5000 frames. A check recording:
+# the change of discs, which the setup's recordings do not reach.
+2240 0800 0000
+2246 0000 0000
+2900 8000 0000
+2906 0000 0000
+2960 8000 0000
+2966 0000 0000
+3020 8000 0000
+3026 0000 0000
+3100 0800 0000
+3106 0000 0000
+4500 0800 0000
+4506 0000 0000
