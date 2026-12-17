@@ -8,10 +8,10 @@ game, what was made and how it was checked. The table says where each step is.
 | Step | What | State |
 | --- | --- | --- |
 | 1 | Scaffold: the repository, the toolkit clone, `play.cmd` | Done |
-| 2 | Boot and translate: every scene on translated code | Under way: the setup's two recordings run entirely on translated code; later scenes to come |
-| 3 | Four discs | Done, but for the ends of Disc 1 and Disc 2 (not yet reached) |
+| 2 | Boot and translate: every scene on translated code | Done: the setup's two recordings run entirely on translated code; every later scene was reached with save states and runs on translated code once its blocks are recorded ([Step 2](#the-later-scenes)) |
+| 3 | Four discs | Done: every change, the ends of Disc 1 and Disc 2 included, seen working ([Step 3](#step-3-the-four-discs)) |
 | 4 | Controls (and the 3D Control Pad) | Done: the 3D Control Pad in the toolkit, the Controls tables; a real pad not yet tried ([Step 4](#step-4-controls)) |
-| 5 | Features | Under way: rumble for the gun, widescreen (experimental), the FPS counter checked, the write-ups; smooth motion Stopped, tried and waiting on the maintainer ([Step 5](#step-5-features), question below) |
+| 5 | Features | Done: rumble (the gun, an enemy killed, Laura killed, the VPS), widescreen (experimental; holes at the sides at turns in the ship's corridors), the FPS counter checked, the write-ups. Smooth motion Stopped: tried and waiting on the maintainer ([Step 5](#step-5-features), question below) |
 | 6 | Launchers | Done: updates on with a new key, artwork drawn in code; not yet played through ([Step 6](#step-6-launchers)) |
 | 7 | RecompLauncher and packaging | Done: the release's files made, its feed signed and checked; nothing published ([Step 7](#step-7-recomplauncher-and-packaging)) |
 | 8 | Verify and document | Done: the documents, both setups run from the release's files ([Step 8](#step-8-verify-and-document)); what only a player can check is listed there |
@@ -117,11 +117,49 @@ it is single-player, and the launcher look follows the sibling ports, which are 
 - Mega Man 8 Recomp (`title_and_menu`, `opening_stage`) and Shining the Holy Ark Recomp (`title_and_opening`)
   pass their checks against the clone with the fix, and their frame hashes are the same bytes as before it.
 
-### Still to do
+### The later scenes
 
-- The later scenes GOAL.md lists (VPS, an enemy killed, Laura hurt and killed, GAMEOVER.AVI, the network and
-  crew databases, a voice-recorder save read back, the ending), each with a recording. They are far into the
-  game: they come with the features that need them (step 5).
+GOAL.md's later scenes are far into the game: a recording from power on would be hours of play. So they were
+reached with save states made in runs with no window, and the game's memory changed in a few of them to
+skip ahead (a place to load, an enemy moved, an item given). The states hold the game's memory, so they are
+not in the repository. Each scene was looked at in contact sheets.
+
+- **The network and the crew database** (Disc 1, Laura's room): from the bed, the VEXX Network's ring
+  (Video Phone, Data Base, Information), Data Base, CREW DATA, the crew's names and Laura's record.
+- **The ship's corridors**: from Laura's room into the corridors (the game's event 26, "gosummer"), walked
+  at 4:3 and at 16:9 (step 5).
+- **The VPS's warning, the gun, an enemy killed**: as an enemy closes in, the VPS plays where it is (sound
+  11 ahead, 12 to a side, 13 behind) and, within two cells, its near warning (14) every 16 frames. In the
+  training, with the enemy moved near Laura, a charged shot kills it: its state turns to 4, it fades, and
+  "OK" and the next level's card follow.
+- **Laura killed**: an enemy that reaches her kills her; she is never only hurt. In the training, "YOU
+  DIED". In the story, with the corridor's enemy moved two cells from her at Disc 1's end, GAMEOVER.AVI (read
+  from its place on the disc), then the title, whose LOAD goes on from the last save: the continue.
+- **An item picked up and used**: in Laura's room, the red item taken from the shelf goes into the item
+  list, but it has no use from there (the item list calls the game's second event switch, `0x060086A8`,
+  with the item's number, and item 1's case does nothing). Item 0 is the voice recorder: given to Laura in a
+  state, chosen in the item list and used with A, Laura takes it out (`VREC.AVI`) and its screen opens.
+- **A save with the voice recorder, read back in a new process** (Disc 3): REC, A twice, the first slot,
+  "OVER WRITE?", "DONE", the recorder's battery down from 64 to 60, and the backup memory written. Then a new
+  run with that backup memory and Disc 3 first: LOAD at the title, PLAY, "LOAD from #1. 00:15:15",
+  "PLAYING", "DONE" (the battery at 58), B, and the game goes on at the place it was saved. The saves the
+  game makes at the end of a disc are read back too: Disc 1's by Disc 2, in a new run started with Disc 2.
+- **The disc changes 1 to 2 and 2 to 3** (step 3).
+- **The ending** (Disc 3, sent to the place whose film is `END.AVI`: scene 15, from the game's table of
+  places): `END.AVI`, `EREMIX.AVI` and the staff roll (`ESTAFF.AVI`), 49,000 frames, then Disc 3's title.
+
+**On translated code.** A player's setup translates what its two recordings reach. Code that only these later
+scenes meet is not in them, so it runs in the interpreter: the same, but more slowly. Over the twelve runs
+from save states, the interpreter ran between none and a fifth of the code: 13% and 21% at the ends of Disc 1
+and Disc 2, 7% in the ending, 3% in the ship's corridors, and under 0.3% elsewhere. So the blocks those runs
+reached (1,171 more, 8,112 in all) were recorded into a block database of their own, outside the repository,
+and translated. The twelve runs were then played again from the same states, and every one gave `found this
+run 0`, `interpreted 0 (0.00%)`. Checked as `check.sh` checks a recording: in all twelve, the
+interpreter alone and the translated blocks alone give the same frame hashes (the memory, the CPUs, the
+picture and the sound), 101,700 frames in all, and two runs of the port as it plays give the same as each
+other. A player's setup cannot do the same: it would need a
+recording from power on through the whole story, which would take hours to make and an hour to play at
+setup. Until then the interpreter keeps those scenes right.
 
 ## Step 3: the four discs
 
@@ -141,9 +179,16 @@ All of it is in [DISCS.md](DISCS.md). In short:
   - `cc91ea9`: `check.sh` gives every run the game's other discs, for a recording that changes discs.
   - The menu's Reset game keeps the disc in the drive (`Machine::PutDiscIn`), for a game given several discs.
 - `games/enemyzero/src/discs.cpp`: which disc the game asks for. The ATTENTION screen (the title's step 35 or
-  36) has been up for 2.5 seconds, and the disc is Disc 1 after Disc 0, or else the one the story's count of
-  events (`0x0607CF90`) belongs to: 0 Disc 1, 180 Disc 2, 289 Disc 3, the values the title checks before it
-  goes on (`0x0600EDB8`).
+  36, or the end of a disc's step 6) has been up for 2.5 seconds, and the disc is Disc 1 after Disc 0, or
+  else the one the scene the game is in (`0x0607CF90`) belongs to: 0 Disc 1, 180 Disc 2, 289 Disc 3, the
+  scenes the title checks before it starts a disc's part (`0x0600EDB8`). At first it was taken for a count of
+  the story's events, and the end of a disc's screen was not known: the port waited there for ever. Both
+  found once Disc 1's end was reached.
+- In the toolkit, `9376ee6`: a save state keeps the numbers of the discs in the drive and next to it, and
+  puts those discs back when it is loaded, whatever order they were given in. Before it, a state made after
+  a disc change and loaded with the discs given in another order came back on the wrong disc, the picture
+  garbled. A state saved with a disc that was not given is refused with a message. States made before keep
+  loading as they did.
 - The launchers: Choose disc… takes any of the four and finds the others in its folder, the folders in it and
   the folders beside it. The Build page has an **Other discs** line that says which were found, which were
   chosen by hand and which are missing, and **Choose by hand…** to pick one from anywhere (kept in
@@ -173,17 +218,19 @@ All of it is in [DISCS.md](DISCS.md). In short:
 - The launchers' Build page drawn with all discs beside the chosen one, and with one chosen by hand and two
   missing; both launchers built.
 
-### Not yet seen
-
-- The ends of Disc 1 and Disc 2: the same screen and the same count, answered by the same rule, but no test
-  has played that far. The menu's Change disc is there if the port does not change the disc there.
-- A voice-recorder save made on one disc and loaded from another. The backup memory is one file for all four
-  discs, so it can be; the game's own LOAD on another disc then asks for the save's disc, by the same rule.
-  What has been seen: NEW GAME writes the voice recorder's file (`VOICEREC___`, 2,112 bytes, "ENEMY ZERO") to
-  backup memory before the opening; neither Disc 0 recording writes anything. With only that file, LOAD does
-  nothing on Disc 1 or on Disc 2, as with an empty backup memory: it holds no saved game yet. A saved game
-  needs the voice recorder, which no recording reaches (the item Laura takes from her desk is not it: no
-  button uses it from the item list).
+- **The end of Disc 1** (from a state sent to the place of scene 180, at `0x06063A84` in the game's table
+  of places): Kimberly's film, the save written, "Insert disc 2.", Disc 2 put in at frame 3355, the CD player, Disc 2's title loading the save
+  by itself, and Disc 2's opening (Laura and Kimberly in the tower, the network's monitoring screens), to
+  frame 14000 in one run.
+- **The end of Disc 2** (from a state on Disc 2 sent to the place of scene 289, at `0x06064138`): its film, the save, the ATTENTION screen, Disc 3 put in (frame 304 of a
+  run from that screen with the discs given as 3, 2, 1, 0), Disc 3's title loading the save, its first film,
+  and the story going on.
+- The save state fix: a state made after the change with the discs given as 1, 0, 2, 3, loaded with them
+  given as 2, 0, 1, 3, goes on with the film; loaded with only Disc 3 given, the message. Mega Man 8 Recomp
+  (`title_and_menu`, `opening_stage`) and Shining the Holy Ark Recomp (`title_and_opening`) pass their checks
+  against the clone with it.
+- A save made at the end of Disc 1, read in a new run started with Disc 2: Disc 2's title loads it by itself.
+  The voice recorder's own saves: step 2.
 
 ## Step 4: controls
 
@@ -234,8 +281,8 @@ All of it is in [CONTROLS.md](CONTROLS.md). In short:
 
 | Feature | State |
 | --- | --- |
-| Rumble | Done for Laura's gun; Laura hurt or killed, an enemy killed and the VPS's pulse not found yet ([RUMBLE.md](RUMBLE.md)) |
-| Widescreen (experimental) | Done for the training's corridors; the ship's corridors not seen yet ([WIDESCREEN.md](WIDESCREEN.md)) |
+| Rumble | Done: the gun, an enemy killed, Laura killed and the VPS's near warning; Laura is never only hurt ([RUMBLE.md](RUMBLE.md)) |
+| Widescreen (experimental) | Done for every corridor, with holes at the sides at turns in the ship's corridors ([WIDESCREEN.md](WIDESCREEN.md)) |
 | Smooth motion | Stopped: tried on a corridor walk, behind a hidden switch; the decision is the maintainer's (question below) |
 | FPS counter | Done: it reads right here |
 | VDP1 shadow and half transparency on the GPU | Not needed: the game uses neither |
@@ -263,40 +310,51 @@ from the developer save at the screen asking for Disc 1, with the four discs:
 
 ### Rumble
 
-**Found.** The game asks for each sound through one routine, `RequestSound` (`0x060312B4`, the sound's
-number in r4), and the code that asks says what happened: the gun fired (sound 5, asked from
-`0x06026AD4`), the gun charging (4) and the charge held too long (6). The gun's record at `0x06088200`
-counts while A is held; at 8 (about 19 frames) the game plays the charge's sound. Laura's record is at
-`0x06083E30` (all in `games/enemyzero/src/enemyzero.h`).
+**Found.** The game asks for each sound through `RequestSound` (`0x060312B4`, the sound's number in r4),
+and the code that asks says what happened: the weak shot (sound 5, asked from `0x06026AD4`), the charged
+shot (6, from `0x06026972`), the charge (4). A charged shot is A let go between about 120 and 260 frames;
+it kills an enemy ahead within two cells. The corridors play their placed sounds through a second routine
+(`0x0603144C`): for each enemy, where it is from Laura (11, 12, 13) and, within two cells, the VPS's near
+warning (14, from `0x06027412`, every 16 frames). The enemies are 16 records of 64 bytes at `0x06084590`, a
+state word at +2 (4 once a charged shot has killed one). The corridors' record of play at `0x060881F2`
+holds the game event under way at +4, which becomes 2, Laura's death, when an enemy reaches her. Laura is
+never only hurt: one touch kills her (all in `games/enemyzero/src/enemyzero.h`).
 
-**Made.** `games/enemyzero/src/rumble.cpp`: a lift on `RequestSound` that changes nothing and goes by its
-caller. A shot fired charged is medium (0.18 s), one fired before the charge light (0.1 s, the small
-motor), a discharge strong (0.5 s): Mega Man 8 Recomp's and STHA Recomp's strengths. A save state loaded
-starts the charge's count again; frames run ahead are not watched.
+**Made.** `games/enemyzero/src/rumble.cpp`: lifts on the two routines that change nothing and go by their
+caller, and two reads once a frame. A weak shot is a tap (0.05 s), the charged shot light (0.1 s), an enemy
+killed strong (0.6 s), Laura's death the strongest (1.2 s): Mega Man 8 Recomp's lengths and strengths. The
+VPS gives one tap (0.06 s) as its near warning starts, and another only after two quiet seconds: a pulse on
+every beep would shake four times a second for the whole approach and wear, where one tap warns. A save state
+loaded is taken as it is, so a state loaded after a kill or a death is not taken for one; frames run ahead
+are not watched.
 
-**Checked.** With `SATRECOMP_RUMBLE_LOG=1`: A held for 6, 20 and 140 frames in the training gave the
-light, the medium and the strong rumble; the training recording gave 14 medium ones, one for each of its
-shots, and the Disc 1 recording none. The frame hashes over the training recording are the same with the
-lift and with `SATRECOMP_NO_LIFTS=1`.
-
-**Not found yet.** Laura hurt, Laura killed, an enemy killed, and the VPS's beep for a pulse. Each needs
-an enemy met. The training's one enemy was never met: it did not come in 200 seconds of standing still,
-nor in four random runs of 30,000 frames, and the training's map shows only walls. The story's first
-enemy is past where the recordings reach. When a recording gets there, the same lift is the place to
-catch them: the enemies' cries and the VPS's beep come through `RequestSound` too.
+**Checked.** With `SATRECOMP_RUMBLE_LOG=1` and `EZ_SOUND_LOG=1`, in runs with no window: in the training,
+a charged shot at the enemy gave the VPS's tap, the charged shot and the kill; the enemy left to reach
+Laura, the VPS's tap and the death; a charged shot with no enemy near, that alone; the training recording,
+14 taps for its 14 weak shots. In the story, the VPS's tap and then the death, 120 frames on, before
+GAMEOVER.AVI. The recordings' checks pass with the lifts in. Not felt on a real gamepad: whether the VPS's
+tap adds to the tension is the player's to say ([RUMBLE.md](RUMBLE.md)).
 
 ### Widescreen (experimental)
 
 **Found.** The corridors are the VDP1's polygons inside a rectangle 32 dots in from the sides
 (32,40 to 320,184 of 352 by 224). The rooms and the films are pictures made beforehand, at a fixed size.
+The 3D is SGL's, which leaves out a polygon whose corners are all more than 50 dots beyond its window's
+sides (the margin, a long at `0x060FFF88`).
 
 **Made.** `games/enemyzero/src/widescreen.cpp` tells the toolkit (`Game::wideViewClip`), as STHA Recomp
-does: in widescreen the view is widened with the picture, and the rest stays in 4:3. No toolkit change.
+does: in widescreen the view is widened with the picture, and the rest stays in 4:3. With a wide picture it
+also makes SGL's margin larger by as many dots as the picture is wider at each side (59 at 16:9), so the
+walls there are drawn. No toolkit change.
 
 **Checked.** The training's corridors fill the 16:9 picture, and the 4:3 part of the view is identical to
-the 4:3 picture's in 50 of 50 pictures of a walk and a turn. The title, the menus, the level cards, the
-films and Laura's room stay 4:3 in the middle. The rest is in [WIDESCREEN.md](WIDESCREEN.md)'s known
-issues: the ship's corridors not seen yet, and the training's map left where 4:3 has it.
+the 4:3 picture's in 50 of 50 pictures of a walk and a turn. In the ship's corridors, walked from Laura's
+room, the walls run on to the sides; the 4:3 part is the 4:3 picture's in 24 of 27 pictures, and shows a
+piece of wall the 4:3 picture leaves out in the other 3. At turns and crossings, pieces are missing at the
+sides: the wider margin filled the small holes (568 black dots to 138, 262 to 54, 30 to none) but not the
+large ones (4,634 to 4,482), which the game's own choice of what to draw for its 4:3 view leaves out. The
+title, the menus, the level cards, the films and the rooms stay 4:3 in the middle. The rest is in
+[WIDESCREEN.md](WIDESCREEN.md)'s known issues.
 
 ### Smooth motion: tried, and waiting
 
@@ -407,7 +465,7 @@ so the counter reads right. Nothing changed.
 
 - `recomplauncher.json`: the four discs (`disc1` to `disc4`, each told by a film only it has), the setup
   (`--prepare-content`), the start (`--play`), and where saves, settings and logs are. Its `prepare.done`
-  names the build (`aa7e3e78b808c67a` for 0.1.0), and `launcher/package.py` refuses to package while it is
+  names the build (`7e3117d8b7423562` for 0.1.0), and `launcher/package.py` refuses to package while it is
   behind.
 - `python launcher/package.py` writes the release into `dist/0.1.0-<hash>/`:
   `Enemy-Zero-Recomp-Windows-x64.exe` (5.9 MB), `Enemy-Zero-Recomp-v0.1.0-Windows-x64.zip` (the program
@@ -465,7 +523,8 @@ so the counter reads right. Nothing changed.
 - The sound, by ear.
 - Rumble and the 3D Control Pad's stick, on a real gamepad.
 - Widescreen, and smooth motion if it is kept, on a real screen; smooth motion at 120 on a 120 Hz screen.
-- A long session, the story past Laura's room, and the other discs.
+- A long session, and the story played through by hand: the scenes past Laura's room were reached with save
+  states.
 - The Linux launcher on a Linux desktop, in a window.
 
 ## Open questions
@@ -483,6 +542,12 @@ For the maintainer, gathered from the steps above, each with its recommendation.
    setting. Upstream should get one of each. Recommended: decide when the first of the two goes upstream, by
    which fits both games; `wantedDisc` and `AskForDisc` are the same idea seen from the two sides, and either
    can carry the other game, checked on both games' recordings. Nothing was changed on `df`.
-3. **The training's map in widescreen** stays where 4:3 has it, inside the wide view
+3. **Vampire Hunter and Deep Fear could not be checked against `ez`.** Both have recordings now, but
+   neither builds against the clone: Vampire Hunter's sources use `Game::secondPortEmpty` and `twinStick`,
+   and Deep Fear needs its branch's PAL machine and `--other-disc`. Those toolkit commits (`4276edb`,
+   `2923fba`) are not in `ez`'s history. So every toolkit change here was checked on Mega Man 8 Recomp and
+   Shining the Holy Ark Recomp only. Recommended: check all four on one toolkit when the branches meet
+   upstream. Nothing was changed on their branches.
+4. **The training's map in widescreen** stays where 4:3 has it, inside the wide view
    ([WIDESCREEN.md](WIDESCREEN.md)). Moving it to the edge needs a toolkit change (moving chosen VDP1 sprites
    in widescreen). Recommended: not for now; it is only in the training.

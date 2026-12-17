@@ -29,13 +29,13 @@ All of it is optional. With everything off the game runs as it did on the Saturn
   "insert disc" screen, the port changes the disc as you would on a Saturn
   ([docs/DISCS.md](docs/DISCS.md)).
 - **Rumble.** The Saturn's pad had no motor, so this is new: a gamepad that can rumble shakes when Laura
-  fires her gun, harder when it was charged, and hard when the charge is held too long and discharges
-  ([docs/RUMBLE.md](docs/RUMBLE.md)). Laura hurt, an enemy killed and the rest are still to come. On by
+  fires her gun (harder for a charged shot), hard when the shot kills an enemy, and longest when an enemy
+  reaches her, with a tap as the VPS starts its near warning ([docs/RUMBLE.md](docs/RUMBLE.md)). On by
   default; Rumble on the Controls page of the menu turns it off.
 - **Widescreen (experimental).** The corridors fill a 16:9 picture, with more of them at both sides. The
   rooms, the films and the menus keep to 4:3. Off by default: Widescreen on the launcher's Options page
-  or the menu's Display page, or `--widescreen`. Only the training's corridors have been seen wide:
-  [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
+  or the menu's Display page, or `--widescreen`. In the ship's corridors, pieces of wall are missing at
+  the sides at turns and crossings: [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
 - **The 3D Control Pad.** The game was made for it: in analog mode its stick walks and turns Laura. With
   a gamepad, the port plugs one in, in analog mode while you use the left stick and in digital mode while
   you use the D-pad ([docs/CONTROLS.md](docs/CONTROLS.md)).
@@ -73,14 +73,14 @@ played it in a window or listened to it yet.
 | | |
 | --- | --- |
 | Start-up | Starts with no BIOS image, from any of the four discs; reads the disc's files and streams the films as the game asks. |
-| Discs | NEW GAME on Disc 0 shows the game's "insert disc 1" screen, and the port puts Disc 1 in: the Saturn's CD player, then Disc 1's title. Checked by a recording. The other changes (from Disc 1 to 2, 2 to 3) are made the same way, but no recording reaches the end of a disc yet. |
+| Discs | NEW GAME on Disc 0 shows the game's "insert disc 1" screen, and the port puts Disc 1 in: the Saturn's CD player, then Disc 1's title. Checked by a recording. At the ends of Disc 1 and Disc 2 the game saves and asks for the next disc, and the port puts it in; the next disc loads the save by itself and its part begins. Those were reached with save states. |
 | Films | The WARP and TrueMotion logos, the opening film and the film a new game starts with play, through the game's own decoder. |
 | Title and menus | Disc 0's title (OPENING, TRAINING, WARPSTAFF, START), Disc 1's (NEW GAME, LOAD), the level choice and the training's level cards look right. |
-| The game | The training's first level: the corridors, walking, turning, running, stepping sideways, looking up, the gun drawn, charged and fired. The story's start: the film, and Laura's room, looking round, the items, examining. |
-| Translation | Every block those runs reach is translated; the toolkit's check finds the translated code and the interpreter the same for all 10,600, 10,000 and 5,000 frames of the three recordings, and two runs alike. |
+| The game | The training's first level: the corridors, walking, turning, running, stepping sideways, looking up, the gun drawn, charged and fired. The story's start: the film, and Laura's room, looking round, the items, examining. Reached with save states: the network and the crew database, the ship's corridors, the VPS's warning, an enemy killed, Laura killed (GAMEOVER.AVI), an item used, a voice-recorder save read back in a new run, and the ending with its staff roll. |
+| Translation | Every block those runs reach is translated; the toolkit's check finds the translated code and the interpreter the same for all 10,600, 10,000 and 5,000 frames of the three recordings, and two runs alike. The later scenes run on translated code once their blocks are recorded (no block interpreted in any of them). A player's setup records only what its two recordings reach, so in a player's build the rest runs in the interpreter, more slowly but the same. |
 | Sound | Comes out (the game's own sound driver, on the 68000) through the films, the title and the training, at a steady level with nothing clipped: measured over the training recording's first 100 seconds. Not listened to. |
-| Widescreen | **Experimental**, off by default. The training's corridors fill a 16:9 picture, their 4:3 part identical to the 4:3 picture's; the rooms, films and menus stay 4:3. The ship's corridors have not been seen: [docs/WIDESCREEN.md](docs/WIDESCREEN.md#known-issues). Not played by hand. |
-| Rumble | On by default, and can be turned off. A shot, a charged shot and a discharge, caught where the game asks for their sounds, and checked in the training in runs with no window. Not yet felt on a real gamepad. Laura hurt or killed, an enemy killed and the VPS have not been reached. |
+| Widescreen | **Experimental**, off by default. The corridors fill a 16:9 picture, their 4:3 part the 4:3 picture's; the rooms, films and menus stay 4:3. In the ship's corridors, pieces are missing at the sides at turns and crossings: [docs/WIDESCREEN.md](docs/WIDESCREEN.md#known-issues). Not played by hand. |
+| Rumble | On by default, and can be turned off. A weak shot, a charged shot, an enemy killed, Laura killed and the VPS's near warning, checked in the training and the story in runs with no window. Laura is never only hurt: one touch kills her. Not yet felt on a real gamepad. |
 | 3D Control Pad | The game gets one in analog mode while the left stick is used: in the corridors the stick walks and turns Laura. Checked with a stick given by a test switch; not yet tried with a real gamepad's stick. |
 | FPS counter | Off by default. Read in a hidden window: NEW 29.9 in the corridors, 0 in the films. |
 
@@ -92,6 +92,8 @@ What the toolkit needed for this game, and has now (`satrecomp/COMMIT`, and
 - The 3D Control Pad, in analog or digital mode, for a game that reads it (`Game::analogPad`).
 - A fix in the translated code: a write to the other CPU's SINIT or MINIT in a branch's delay slot gives
   that CPU its turn, as in the interpreter.
+- Save states that keep the discs by their numbers, so a state loads whatever order the discs are given
+  in.
 
 Not looked at yet: everything in the story after Laura's room (the ship's corridors, the enemies, the
 VPS, saving with the voice recorder, the other discs' parts, the ending), and the pause and speed keys.
