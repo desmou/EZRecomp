@@ -193,8 +193,13 @@ Neither shows a window. `EZ_DATA` names another folder than `Data` for a test, a
 
 ## Not there yet
 
-- Nobody has played through either launcher yet, and neither `--selftest` nor the Linux setup has
-  been run for this game yet.
+- Nobody has played through either launcher yet. Both setups have run with no window, from the
+  release's own files: the Windows program's `--selftest` from Disc 0 (Disc 1 found beside it, the
+  build tools found in the shared cache: about 3.5 minutes), and the Linux program's
+  `--prepare-content` with the four discs on Ubuntu 22.04 under WSL (the build tools downloaded: about
+  5 minutes). Each played both recordings, built the game with its code translated, and ran it for
+  600 frames: "100.00% of the game's code translated, 0 blocks interpreted". The screen asking for
+  another disc, which neither recording reaches, runs in the interpreter.
 - The Windows program is not signed (Windows SmartScreen may warn about it), and no update has been
   made and installed yet: the first is the release after 0.1.0 ([Updates](#updates)).
 - A `.chd` image is refused by the setup's disc check, though the game itself reads one.

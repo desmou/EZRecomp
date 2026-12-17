@@ -13,8 +13,8 @@ game, what was made and how it was checked. The table says where each step is.
 | 4 | Controls (and the 3D Control Pad) | Done: the 3D Control Pad in the toolkit, the Controls tables; a real pad not yet tried ([Step 4](#step-4-controls)) |
 | 5 | Features | Under way: rumble for the gun, widescreen (experimental), the FPS counter checked, the write-ups; smooth motion Stopped, tried and waiting on the maintainer ([Step 5](#step-5-features), question below) |
 | 6 | Launchers | Done: updates on with a new key, artwork drawn in code; not yet played through ([Step 6](#step-6-launchers)) |
-| 7 | RecompLauncher and packaging | Not started |
-| 8 | Verify and document | Not started |
+| 7 | RecompLauncher and packaging | Done: the release's files made, its feed signed and checked; nothing published ([Step 7](#step-7-recomplauncher-and-packaging)) |
+| 8 | Verify and document | Done: the documents, both setups run from the release's files ([Step 8](#step-8-verify-and-document)); what only a player can check is listed there |
 
 States: Not started, Under way, Done, Stopped (with the reason, and the question for the maintainer).
 
@@ -367,6 +367,69 @@ so the counter reads right. Nothing changed.
 
 - A player going through either launcher, and an update made and installed: the first can come with the
   release after 0.1.0.
+
+## Step 7: RecompLauncher and packaging
+
+### Made
+
+- `recomplauncher.json`: the four discs (`disc1` to `disc4`, each told by a film only it has), the setup
+  (`--prepare-content`), the start (`--play`), and where saves, settings and logs are. Its `prepare.done`
+  names the build (`0e9e69068c5474aa` for 0.1.0), and `launcher/package.py` refuses to package while it is
+  behind.
+- `python launcher/package.py` writes the release into `dist/0.1.0-<hash>/`:
+  `Enemy-Zero-Recomp-Windows-x64.exe` (5.9 MB), `Enemy-Zero-Recomp-v0.1.0-Windows-x64.zip` (the program
+  and `recomplauncher.json`), `Enemy-Zero-Recomp-v0.1.0-Linux-x64.tar.gz` (7.3 MB: the program, its
+  licenses and `recomplauncher.json`) and `SHA256SUMS`. Each program carries the 294 source files a
+  build needs.
+- `python launcher/appcast.py feed dist/0.1.0-<hash> <private key>` writes the update feed,
+  `appcast.xml`, with the program's signature. The private half of the key stays outside the repository.
+
+### Checked
+
+- `package.py --check` and `tools/audit.sh` pass.
+- `release_check.py --self-test` passes (22 cases), and `release_check.py` on the release folder passes:
+  RecompLauncher's rules pick exactly one right file for each system, by the file names and by Mega Man 8
+  Recomp's patterns put to this game's names; archives, programs, `recomplauncher.json` and `SHA256SUMS`.
+- The feed's signature checked with the public half alone (`launcher/update-key.pub`), by an Ed25519
+  check written apart from `appcast.py`'s signing code: good for the program, and not for the program
+  changed by one byte. The feed's length is the program's.
+
+### Not done
+
+- Nothing is published: no repository on GitHub, no tag, no release, no entry in RecompLauncher's catalog.
+  That is the maintainer's to do, or to ask for.
+
+## Step 8: verify and document
+
+### Made
+
+- The README in full, as Mega Man 8 Recomp's: what the port adds, the discs, the status, the controls,
+  the launcher, building, the layout. `CHANGELOG.md`, `launcher/notes-0.1.0.md` (the release's notes, and
+  the update feed's), `CONTRIBUTING.md` with this game's checks, and `THIRD_PARTY_NOTICES.md` with this
+  game's toolkit changes told apart from Shining the Holy Ark's.
+- The docs: `LAUNCHER.md`, `DISCS.md`, `CONTROLS.md`, `RUMBLE.md`, `WIDESCREEN.md`, `SMOOTH_MOTION.md`.
+
+### Checked
+
+- The Windows program's `--selftest` from Disc 0, from a copy of the release's program with a Data folder
+  of its own: the build tools found in the shared cache, Disc 1 found beside Disc 0 (both recordings
+  played, each from its own disc), the game built and run for 600 frames with 0 blocks interpreted, "The
+  game is built. Click Play." in about 3.5 minutes. The game it built changes from Disc 0 to Disc 1 on `disc0_to_disc1`.
+- The Linux program's setup from the release's tarball, on Ubuntu 22.04 under WSL, with no window
+  (`--prepare-content`, the four discs): the build tools downloaded (833 MB), both recordings played, the
+  game built and run for 600 frames with 0 blocks interpreted, in about 5 minutes. Its build has the same
+  name as the Windows one.
+- The sound over the training recording's first 100 seconds: not silent, and nothing clipped (at most
+  20,362 of 32,767). Not listened to.
+- Every relative link in the documents leads to a file.
+
+### What only a player can check
+
+- The sound, by ear.
+- Rumble and the 3D Control Pad's stick, on a real gamepad.
+- Widescreen, and smooth motion if it is kept, on a real screen; smooth motion at 120 on a 120 Hz screen.
+- A long session, the story past Laura's room, and the other discs.
+- The Linux launcher on a Linux desktop, in a window.
 
 ## Open questions
 
