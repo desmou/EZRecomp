@@ -19,8 +19,9 @@ all four.
 
 ## How the discs change
 
-On a Saturn, when the game needs another disc, it shows its ATTENTION screen ("This is disc 2. Insert
-disc 1 to begin."). You open the lid, and the Saturn goes to its CD player and starts the new disc.
+On a Saturn, when the game needs another disc, it shows its ATTENTION screen: "This is disc 2. Insert
+disc 1 to begin." at a title, or "Insert disc 2." at the end of a disc, once the game has saved. You open
+the lid, and the Saturn goes to its CD player and starts the new disc.
 
 The port does the same with its drive. When the ATTENTION screen has been up for two and a half
 seconds, the port opens the drive, puts the disc in and closes it. The game then goes to the CD player
@@ -30,24 +31,30 @@ disc by hand.
 Which disc it puts in:
 
 - From Disc 0, always Disc 1.
-- From the others, the disc the story is on. The game counts the events of its story and keeps the
-  count in your save. A disc goes on only from the count its part begins at: 0 for Disc 1, 180 for
-  Disc 2 and 289 for Disc 3. The game's title checks this before it goes on (at `0x0600EDB8`). The
-  port reads the same count.
+- From the others, the disc the story is on. The game keeps the scene it is in (each view of a room,
+  each part of the corridors) and puts it in your save. At the end of a disc it moves the story to a
+  scene of its own, saves, and asks for the next disc. A disc's part starts only from its scene: 0 for
+  Disc 1, 180 for Disc 2 and 289 for Disc 3. The game's title checks this before it goes on (at
+  `0x0600EDB8`), and the port reads the same scene.
 
 What has been seen working, and is checked by a recording:
 
 - NEW GAME on Disc 0 leads to Disc 1 (`disc0_to_disc1.txt`).
 - NEW GAME on Disc 2 asks for Disc 1, and the port puts it in.
+- **The end of Disc 1.** Kimberly's film plays, the game saves, and "Insert disc 2." comes up. The
+  port puts Disc 2 in. Disc 2's title loads the save by itself, and Disc 2's opening plays: Laura and
+  Kimberly in the tower, then the network's monitoring screens.
+- **The end of Disc 2.** Its film plays, the game saves, and the port puts Disc 3 in. Disc 3 loads the
+  save by itself, its part's first film plays, and the story goes on from there.
 - A save state made after the change comes back with Disc 1 in the drive, though the port was started
   with Disc 0, and the game goes on from it. So does one made while the tray was open.
 - **Reset** in the menu after the change starts Disc 1, the disc in the drive, as a Saturn's reset
   button does.
 - Run-ahead changes nothing in the change: the same frames, to the byte, as without it.
 
-**Not yet seen:** the ends of Disc 1 and Disc 2. The game uses the same screen and the same count
-there, and the port answers them by the rule above, but no test has played that far. If the port does
-not change the disc there, change it in the menu (below), and please say so in an issue.
+The ends of Disc 1 and Disc 2 were reached with save states, which the repository does not keep (they
+hold the game's memory), and not by a recording from power on: that would take hours of play. If the
+port does not change the disc somewhere, change it in the menu (below), and please say so in an issue.
 
 ## Changing the disc yourself
 
@@ -78,19 +85,24 @@ until you close it and start it again with that disc.
 ## Saves and save states
 
 - Enemy Zero saves with the voice recorder, to the Saturn's backup memory. The port keeps one backup
-  memory for all four discs (`saves/backup.bin`), as the Saturn has one. So a save made on one disc
-  should load from another, the game then asking for the disc that save belongs to; that has not been
-  tried yet.
-- A save state keeps which disc is in the drive. Loading one puts that disc back, whichever disc the
-  port was started with. **Reset** keeps the disc that is in.
+  memory for all four discs (`saves/backup.bin`), as the Saturn has one. The save the game makes at the
+  end of a disc is in it too, and the next disc reads it, also when the port is started again with that
+  disc first.
+- A save made with the voice recorder on Disc 3 (three slots: "SAVE to", "OVER WRITE?", "DONE") was
+  read back in a new run: LOAD at Disc 3's title, "LOAD from #1. 00:15:15", and the game went on at the
+  place it was saved.
+- A save state keeps which discs are in the drive and next to it, by their numbers. Loading one puts
+  them back, whichever disc the port was started with and in whatever order the discs were given. One
+  saved with a disc that was not given is not loaded: "This state was saved with Disc 2, which was not
+  given." **Reset** keeps the disc that is in.
 
 ## For developers
 
 - `game.cfg`'s `discs` line names the discs in their numbers' order. The toolkit's menu, its launcher
   and its setup take their names from it.
 - `games/enemyzero/src/discs.cpp` is the rule above: the game's mode (`0x06097714`), the disc it
-  started from (`0x06097716`), the title's step (`0x0607D196`: 35 or 36 on the ATTENTION screen) and
-  the story's count (`0x0607CF90`).
+  started from (`0x06097716`), the title's screen and step (`0x0607D194`: the title's 1 at step 35 or
+  36, or the end of a disc's 9 at step 6, on the ATTENTION screen) and the scene (`0x0607CF90`).
 - `SATRECOMP_DISC_CHANGE=FRAME:NUMBER,...` puts a disc in after a frame, as the menu does, for a test.
 - `tools/dev.py check` gives every run the game's other discs found beside the one checked, so a
   recording may change discs.
