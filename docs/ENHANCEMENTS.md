@@ -384,7 +384,7 @@ so the counter reads right. Nothing changed.
 
 - `recomplauncher.json`: the four discs (`disc1` to `disc4`, each told by a film only it has), the setup
   (`--prepare-content`), the start (`--play`), and where saves, settings and logs are. Its `prepare.done`
-  names the build (`0e9e69068c5474aa` for 0.1.0), and `launcher/package.py` refuses to package while it is
+  names the build (`aa7e3e78b808c67a` for 0.1.0), and `launcher/package.py` refuses to package while it is
   behind.
 - `python launcher/package.py` writes the release into `dist/0.1.0-<hash>/`:
   `Enemy-Zero-Recomp-Windows-x64.exe` (5.9 MB), `Enemy-Zero-Recomp-v0.1.0-Windows-x64.zip` (the program
