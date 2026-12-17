@@ -90,6 +90,8 @@ until you close it and start it again with that disc.
   disc first.
 - A save made with the voice recorder on Disc 3 (three slots: "SAVE to", "OVER WRITE?", "DONE") was
   read back in a new run: LOAD at Disc 3's title, "LOAD from #1. 00:15:15", and the game went on at the
+  place it was saved. Read in a new run started with Disc 1 instead, the same save loads from Disc 1's
+  LOAD; the game then shows its ATTENTION screen, the port puts Disc 3 in, and Disc 3 goes on at the
   place it was saved.
 - A save state keeps which discs are in the drive and next to it, by their numbers. Loading one puts
   them back, whichever disc the port was started with and in whatever order the discs were given. One

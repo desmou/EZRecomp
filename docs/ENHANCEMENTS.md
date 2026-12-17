@@ -230,7 +230,9 @@ All of it is in [DISCS.md](DISCS.md). In short:
   (`title_and_menu`, `opening_stage`) and Shining the Holy Ark Recomp (`title_and_opening`) pass their checks
   against the clone with it.
 - A save made at the end of Disc 1, read in a new run started with Disc 2: Disc 2's title loads it by itself.
-  The voice recorder's own saves: step 2.
+- A voice-recorder save made on Disc 3, read in a new run started with Disc 1: Disc 1's LOAD reads it, the
+  game shows the ATTENTION screen (the end of a disc's screen, 9), the port puts Disc 3 in (frame 4827), and
+  Disc 3 loads it and goes on at the place it was saved. Its making and reading on Disc 3: step 2.
 
 ## Step 4: controls
 
@@ -512,8 +514,11 @@ so the counter reads right. Nothing changed.
   game built and run for 600 frames with 0 blocks interpreted, in 309 seconds. Its build has the same name
   as the Windows one, and over `disc0_to_disc1` the two builds give the same frame hashes (memory, the
   CPUs, the picture and the sound), all 5000 frames, the disc change included.
-- Both were run again on the release made after the toolkit's Reset fix (`dist/0.1.0-424badc38e79f701`),
-  with the results above; the feed was signed again and `release_check.py` passed on that folder.
+- Both were run again on the release made after the toolkit's Reset fix, and again on the one made after
+  the later scenes' changes (build `7e3117d8b7423562`): the Windows setup in 188 s and the Linux one in
+  276 s, 0 blocks interpreted in each first 600 frames, and the two builds' frame hashes the same over all
+  5000 frames of `disc0_to_disc1`. Each time the feed was signed again, its signature checked with the
+  public half alone, and `release_check.py` passed on the folder.
 - The sound over the training recording's first 100 seconds: not silent, and nothing clipped (at most
   20,362 of 32,767). Not listened to.
 - Every relative link in the documents leads to a file.
