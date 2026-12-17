@@ -142,4 +142,37 @@ inline std::string others_line(const fs::path& chosen, const std::string& wanted
     return text;
 }
 
+// What the window tells a player before any disc is chosen: which one to choose, and where the others are looked for
+inline std::string choose_line() {
+    return "Choose disc… takes any of the four discs, but choose Disc 0, where the game begins: its .cue file, with its .bin "
+           "files beside it, or an .iso. The other three are found in its folder or in folders beside it.";
+}
+
+// The footer's line once the game is built and a disc is chosen: where Play starts from that disc, and the discs not
+// found (the game waits on its "insert disc" screen for one it was not given)
+inline std::string ready_line(const fs::path& chosen, const std::string& wanted_product, const std::vector<fs::path>& by_hand,
+                              int count) {
+    std::string product;
+    int number = 0;
+    if (chosen.empty() || !identify(chosen, product, number) || product != wanted_product) return "Ready. Click Play.";
+    std::string text = number == 1 ? "Ready. Click Play: the game starts on Disc 0, with the opening and the training."
+                       : number == 2 ? "Ready. Click Play: the game starts on Disc 1's title (NEW GAME, LOAD). For the opening "
+                                       "and the training, choose Disc 0."
+                                     : "Ready. Click Play: the game starts on " + name(number) + "'s title, to go on with a saved "
+                                       "game. To begin the game, choose Disc 0.";
+    const std::vector<Other> found = find(chosen, wanted_product, by_hand);
+    std::vector<int> missing;
+    for (int n = 1; n <= count; ++n)
+        if (n != number && std::none_of(found.begin(), found.end(), [n](const Other& o) { return o.number == n; }))
+            missing.push_back(n);
+    if (!missing.empty()) {
+        text += " Not found: ";
+        for (size_t i = 0; i < missing.size(); ++i)
+            text += (i == 0 ? "" : i + 1 == missing.size() ? " and " : ", ") + name(missing[i]);
+        text += missing.size() == 1 ? ". Choose it by hand on the Build page, or the game waits when it asks for it."
+                                    : ". Choose them by hand on the Build page, or the game waits when it asks for one.";
+    }
+    return text;
+}
+
 } // namespace discs

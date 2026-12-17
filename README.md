@@ -11,15 +11,43 @@ SH-2 code is translated to C++ ahead of time and runs on satrecomp's own machine
 BIOS image is part of the port.
 
 > **An early preview, built on your own computer.** The game starts from any of its four discs, and
-> changes discs when it asks. Its films, title and menus run. The training and the start of the story,
-> up to Laura's room, play on translated code, checked in runs with no window. Nothing after Laura's
-> room has been looked at. Widescreen is experimental. No game is downloaded: on Windows and Linux,
+> changes discs when it asks: choose Disc 0 ([Your discs](#your-discs)). Its films, title and menus
+> run. The training and the start of the story, up to Laura's room, are checked by input recordings in
+> runs with no window; later scenes, up to the ending, were reached with save states and checked the same
+> way. Nobody has played the story through by hand yet. Widescreen is experimental. No game is
+> downloaded: on Windows and Linux,
 > [the launcher](https://github.com/desmou/EZRecomp/releases/latest) builds the port on your own
 > computer from this source and your own discs; elsewhere you build it yourself
 > ([Building](#building)). See [Status](#status) for what is wrong and what has not been looked at.
 
 **No game files are included.** You need disc images you made from your own *Enemy Zero* (USA)
 Saturn discs. This project cannot help you find game files.
+
+## Your discs
+
+*Enemy Zero* came on four discs, and the game numbers them from 0: Disc 0 has the opening film and the
+training, and Discs 1 to 3 have the story.
+
+1. Keep the four disc images together: in one folder, or each in a folder of its own side by side (as
+   `Enemy Zero (USA) (Disc 0)` to `Enemy Zero (USA) (Disc 3)` are).
+2. In the launcher, click **Choose disc…** and pick **Disc 0**: its `.cue` file, with its `.bin` files
+   beside it, or an `.iso`. The launcher finds the other three. The Build page's **Other discs** line
+   says which it found, and **Choose by hand…** on that line picks one kept somewhere else.
+3. Click **Play**. The game starts from the disc you chose. When it asks for another disc, the port
+   puts that disc in, as you would on a Saturn. If it ever does not, press Esc and choose **Game ›
+   Change disc**.
+
+Any of the four can be chosen, and choosing another one later keeps the build. The disc chosen is where
+Play starts:
+
+| Disc chosen | Play starts at |
+| --- | --- |
+| Disc 0 | The opening film, then Disc 0's title: the training, and START for a new game (it then asks for Disc 1) |
+| Disc 1 | Disc 1's title: NEW GAME and LOAD, without the opening |
+| Disc 2 or Disc 3 | That disc's title, to go on with a saved game |
+
+The four discs share one save memory, as on a Saturn. A save made on one disc loads from another
+disc's title too, and the game then asks for the disc it needs. More in [docs/DISCS.md](docs/DISCS.md).
 
 ## What the port adds
 
@@ -95,8 +123,9 @@ What the toolkit needed for this game, and has now (`satrecomp/COMMIT`, and
 - Save states that keep the discs by their numbers, so a state loads whatever order the discs are given
   in.
 
-Not looked at yet: everything in the story after Laura's room (the ship's corridors, the enemies, the
-VPS, saving with the voice recorder, the other discs' parts, the ending), and the pause and speed keys.
+Not looked at yet: the story played through by hand, and the pause and speed keys. The later scenes
+were reached with save states, not by a recording from power on, so a player's setup does not translate
+their code: it runs in the interpreter, more slowly but the same.
 [docs/ENHANCEMENTS.md](docs/ENHANCEMENTS.md) says how each part was made and checked, and what is left
 open.
 
@@ -128,8 +157,8 @@ F9 save and load a state, and P pauses.
 repository's sources, build the game from your own discs on your PC (with the build tools they
 download once), and start it: [docs/LAUNCHER.md](docs/LAUNCHER.md). They are what a
 [release](https://github.com/desmou/EZRecomp/releases) holds, with `recomplauncher.json` for
-[RecompLauncher](https://recomplauncher.com). Choose one disc, and the launcher finds the other three
-beside it. The Windows launcher keeps itself up to date from the releases. The setup they run is
+[RecompLauncher](https://recomplauncher.com). Choose Disc 0, and the launcher finds the other three
+beside it ([Your discs](#your-discs)). The Windows launcher keeps itself up to date from the releases. The setup they run is
 `scripts/prepare_windows.ps1` or `scripts/prepare_linux.sh`, which bring the build tools and run
 `scripts/build_game.py`:
 

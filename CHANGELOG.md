@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The launchers say which disc to choose: Disc 0, where the game begins, with the other three found in
+  its folder or in folders beside it. Once the game is built, the line at the bottom of the window says
+  where Play starts from the disc chosen and names any disc not found (`launcher/Discs.h`). The README
+  has a Your discs part with the same, and docs/DISCS.md and docs/LAUNCHER.md say it too.
+- The README no longer says that nothing after Laura's room has been looked at: the later scenes were
+  reached with save states and checked, as its Status table and the release notes say.
+
 ## 0.1.0
 
 The first preview.

@@ -555,11 +555,12 @@ view::State state_now(std::string& line) {
     } else if (now && disc) {
         s.heading = "Ready to play";
         s.detail = disc_text;
-        line = "Ready. Click Play.";
+        line = discs::ready_line(options.disc, EZ_DISC_PRODUCT, options.by_hand, EZ_DISC_COUNT);
     } else if (now) {
         s.heading = "Choose your disc";
         s.detail = "The game is built, and reads your disc while you play";
-        line = "The game is built. It reads your disc while you play: click Choose disc… and pick your disc image again.";
+        line = "The game is built. It reads your discs while you play: click Choose disc… and pick Disc 0's image again (the "
+               "other three are found beside it).";
     } else if (disc) {
         s.heading = previous ? "Game update" : "Ready to build";
         s.detail = disc_text;
@@ -567,9 +568,8 @@ view::State state_now(std::string& line) {
                         : "Your disc is chosen. Click Build game to have the game built from it on this PC.";
     } else {
         s.heading = "Disc setup";
-        s.detail = "A .cue file with its .bin files, or an .iso   ·   " EZ_DISC_NAME;
-        line = "Click Choose disc… (or drop it on this window) and pick the image of your own " EZ_DISC_NAME
-               " Saturn disc: its .cue file, with its .bin files beside it, or an .iso.";
+        s.detail = "Disc 0 first: the other three are found beside it   ·   " EZ_DISC_NAME;
+        line = discs::choose_line() + " You can also drop it on this window.";
     }
     if (!message.empty()) line = message;
     return s;

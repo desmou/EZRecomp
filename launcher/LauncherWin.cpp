@@ -529,11 +529,12 @@ void refresh(const wchar_t* message = nullptr) {
     } else if (now && disc) {
         s.heading = L"Ready to play";
         s.detail = disc_text;
-        line = L"Ready. Click Play.";
+        line = wide(discs::ready_line(options.disc, EZ_DISC_PRODUCT, options.by_hand, EZ_DISC_COUNT));
     } else if (now) {
         s.heading = L"Choose your disc";
         s.detail = L"The game is built, and reads your disc while you play";
-        line = L"The game is built. It reads your disc while you play: click Choose disc… and pick your disc image again.";
+        line = L"The game is built. It reads your discs while you play: click Choose disc… and pick Disc 0's image again (the "
+               L"other three are found beside it).";
     } else if (disc) {
         s.heading = previous ? L"Game update" : L"Ready to build";
         s.detail = disc_text;
@@ -541,9 +542,8 @@ void refresh(const wchar_t* message = nullptr) {
                         : L"Your disc is chosen. Click Build game to have the game built from it on this PC.";
     } else {
         s.heading = L"Disc setup";
-        s.detail = L"A .cue file with its .bin files, or an .iso   ·   " EZ_DISC_NAME_W;
-        line = L"Click Choose disc… and pick the image of your own " EZ_DISC_NAME_W L" Saturn disc: its .cue file, with its "
-               L".bin files beside it, or an .iso.";
+        s.detail = L"Disc 0 first: the other three are found beside it   ·   " EZ_DISC_NAME_W;
+        line = wide(discs::choose_line());
     }
     set_text(status, message ? message : line);
     EnableWindow(play_button, now && disc && idle);
@@ -585,7 +585,7 @@ void click(int command, fs::path input = {}) {
         SetTimer(main_window, 1, 300, nullptr);
     } else if (command == view::ChooseDisc || command == id_other_disc) {
         if (input.empty())
-            input = choose(main_window, L"Choose your " EZ_DISC_NAME_W L" Saturn disc image",
+            input = choose(main_window, L"Choose your " EZ_DISC_NAME_W L" Saturn disc image: Disc 0, where the game begins",
                            L"Saturn disc images (*.cue; *.iso)\0*.cue;*.iso\0All files\0*.*\0");
         if (input.empty()) return;
         options.disc = fs::absolute(input).make_preferred();

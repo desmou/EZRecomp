@@ -71,7 +71,11 @@ until you close it and start it again with that disc.
 
 ## Where to give them
 
-- **The launcher** (Windows and Linux): Choose disc… takes any of the four. It finds the others in
+- **The launcher** (Windows and Linux): Choose disc… takes any of the four; choose Disc 0, where the
+  game begins. The disc chosen is in the drive when Play starts the game: Disc 0 starts with the opening
+  and the training, Disc 1 at its title (NEW GAME, LOAD), and Disc 2 or Disc 3 at theirs, to go on with
+  a saved game. Choosing another disc later keeps the build (the setup answers "Already built"). The
+  line at the bottom of the window says where Play starts, and names any disc not found. It finds the others in
   the same folder, in the folders inside it, and in the folders beside it, which is where they are when
   each disc has its own folder (`Enemy Zero (USA) (Disc 1)\`, and so on). The Build page's **Other
   discs** line says what it found. For a disc kept somewhere else, click **Choose by hand…** on that

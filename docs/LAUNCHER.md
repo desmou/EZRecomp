@@ -38,9 +38,10 @@ into each is the files git tracks here that a player's build or the Read me butt
 1. Starts the program, and chooses where it lives: **Install** (for this Windows user, with a Start
    menu shortcut) or **Keep it in this folder** (portable: a `Data` folder beside the program). A
    program with a `Data` folder beside it already is portable and does not ask.
-2. Clicks **Choose disc…** and picks the image of one of their four Enemy Zero (USA) Saturn discs:
-   its `.cue` file with the `.bin` files beside it, or an `.iso`. The launcher finds the other three
-   beside it, in the same folder or in the folders beside it ([DISCS.md](DISCS.md)).
+2. Clicks **Choose disc…** and picks the image of Disc 0 of their four Enemy Zero (USA) Saturn
+   discs: its `.cue` file with the `.bin` files beside it, or an `.iso`. The launcher finds the other
+   three beside it, in the same folder or in the folders beside it ([DISCS.md](DISCS.md)). Any of the
+   four works, and the window says so: the disc chosen is the one the game starts from.
 3. Waits while the game is built: about six minutes on a fast PC, most of it the game playing its
    input recording to find its code (`scripts/build_game.py`). The window shows how far it is.
 4. Clicks **Play**.
@@ -101,7 +102,11 @@ buttons.
 
 ## The pages
 
-- **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
+- **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is. Before a
+  disc is chosen, the line at the bottom asks for Disc 0 and says where the others are looked for.
+  Once the game is built, it says where Play starts from the disc chosen (Disc 0: the opening and the
+  training; Disc 1: its title; Disc 2 or 3: its title, for a saved game), and names any disc not found
+  (`launcher/Discs.h`, the same text in both launchers).
 - **Options**: widescreen (marked experimental: [WIDESCREEN.md](WIDESCREEN.md)) and starting in full
   screen. They are used the next time the game starts. The rest of the
   options (the picture, the sound, run-ahead, the keys and gamepads) are in the port's own menu, which
