@@ -179,6 +179,11 @@ All of it is in [DISCS.md](DISCS.md). In short:
   has played that far. The menu's Change disc is there if the port does not change the disc there.
 - A voice-recorder save made on one disc and loaded from another. The backup memory is one file for all four
   discs, so it can be; the game's own LOAD on another disc then asks for the save's disc, by the same rule.
+  What has been seen: NEW GAME writes the voice recorder's file (`VOICEREC___`, 2,112 bytes, "ENEMY ZERO") to
+  backup memory before the opening; neither Disc 0 recording writes anything. With only that file, LOAD does
+  nothing on Disc 1 or on Disc 2, as with an empty backup memory: it holds no saved game yet. A saved game
+  needs the voice recorder, which no recording reaches (the item Laura takes from her desk is not it: no
+  button uses it from the item list).
 
 ## Step 4: controls
 
@@ -237,6 +242,24 @@ All of it is in [CONTROLS.md](CONTROLS.md). In short:
 | Mesh as transparency | Not needed: the game draws no mesh |
 | Custom soundtrack | Not needed: the game plays no CD audio |
 | Write-ups | Done (below) |
+
+### What the toolkit gives every port
+
+Checked with this game in a hidden window, the keys pressed as from the keyboard (`SATRECOMP_WINDOW_KEYS`),
+from the developer save at the screen asking for Disc 1, with the four discs:
+
+- **The menu** (Esc): opened and closed; the Game page has Speed, Mute, Run-ahead, Change disc, the reset
+  point's rows, Controls and Reset all options.
+- **Save states** (F5, F9, F6 and F7 for the slot): slot 1 saved on Disc 0 before the change, slot 2 on Disc
+  1's title after it. Slot 1 loaded brings back the screen asking for Disc 1 with Disc 0 in, and the port then
+  changes the disc again by itself; slot 2 loaded brings back Disc 1's title with Disc 1 in.
+- **Run-ahead**: over the change, the same frames as without it (step 3).
+- **Speed** (- and =): 3/4 (91 frames in 2.0 seconds), then Full again.
+- **Pictures** (F12): a screenshot written to `screenshots/`. The game has no pictures for the menu's Export
+  pictures rows, so they are not shown.
+- **Reset game**: starts the disc in the drive (step 3).
+- **Keys and gamepads**: the keyboard's keys above, and the recordings' buttons. A real gamepad is the
+  player's to try.
 
 ### Rumble
 
@@ -424,11 +447,15 @@ so the counter reads right. Nothing changed.
 - The Windows program's `--selftest` from Disc 0, from a copy of the release's program with a Data folder
   of its own: the build tools found in the shared cache, Disc 1 found beside Disc 0 (both recordings
   played, each from its own disc), the game built and run for 600 frames with 0 blocks interpreted, "The
-  game is built. Click Play." in about 3.5 minutes. The game it built changes from Disc 0 to Disc 1 on `disc0_to_disc1`.
+  game is built. Click Play." in 216 seconds. The game it built changes from Disc 0 to Disc 1 on
+  `disc0_to_disc1`.
 - The Linux program's setup from the release's tarball, on Ubuntu 22.04 under WSL, with no window
   (`--prepare-content`, the four discs): the build tools downloaded (833 MB), both recordings played, the
-  game built and run for 600 frames with 0 blocks interpreted, in about 5 minutes. Its build has the same
-  name as the Windows one.
+  game built and run for 600 frames with 0 blocks interpreted, in 309 seconds. Its build has the same name
+  as the Windows one, and over `disc0_to_disc1` the two builds give the same frame hashes (memory, the
+  CPUs, the picture and the sound), all 5000 frames, the disc change included.
+- Both were run again on the release made after the toolkit's Reset fix (`dist/0.1.0-424badc38e79f701`),
+  with the results above; the feed was signed again and `release_check.py` passed on that folder.
 - The sound over the training recording's first 100 seconds: not silent, and nothing clipped (at most
   20,362 of 32,767). Not listened to.
 - Every relative link in the documents leads to a file.
