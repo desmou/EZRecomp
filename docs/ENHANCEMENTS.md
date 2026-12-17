@@ -139,6 +139,7 @@ All of it is in [DISCS.md](DISCS.md). In short:
     a disc the port was not given.
   - `e6f5295`: the toolkit's own launcher gives a game the other discs found beside the one chosen.
   - `cc91ea9`: `check.sh` gives every run the game's other discs, for a recording that changes discs.
+  - The menu's Reset game keeps the disc in the drive (`Machine::PutDiscIn`), for a game given several discs.
 - `games/enemyzero/src/discs.cpp`: which disc the game asks for. The ATTENTION screen (the title's step 35 or
   36) has been up for 2.5 seconds, and the disc is Disc 1 after Disc 0, or else the one the story's count of
   events (`0x0607CF90`) belongs to: 0 Disc 1, 180 Disc 2, 289 Disc 3, the values the title checks before it
@@ -160,6 +161,15 @@ All of it is in [DISCS.md](DISCS.md). In short:
 - A save state made after the change, loaded in a port started with Disc 0 first: Disc 1's title, and NEW
   GAME plays Disc 1's own movie.
 - The missing disc: with Disc 1 not given, the message on screen and in the log.
+- A save state made while the tray was open (frame 3670), loaded in a new port: the change completes, and
+  Disc 1's title comes.
+- Run-ahead (2 frames) over `disc0_to_disc1`: the same frame hashes as without it, all 5000 frames, the change
+  included.
+- The menu's **Reset** after the change: it started the game from Disc 0, because it loads the power-on state
+  and that state has Disc 0 in the drive. Fixed in the toolkit (below): the disc in the drive stays in and is
+  the one started, as with a Saturn's reset button (Disc 1's title, the disc number going 0 then 2 as after the
+  change). With the disc never changed, a reset gives the same frame hashes as before the fix (6000 frames, a
+  reset at 3000, the frame after it the same as the first frame after power on).
 - The launchers' Build page drawn with all discs beside the chosen one, and with one chosen by hand and two
   missing; both launchers built.
 

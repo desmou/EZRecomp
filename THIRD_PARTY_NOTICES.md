@@ -25,7 +25,8 @@ this project's maintainer), and for this project from 2026-12-16, all under the 
   and an FPS counter;
 - for this game: a game on several discs (the drive's tray and a disc changed in it, the BIOS's CD
   player, `--disc` for each disc, the menu's Change disc page, the game's request for a disc followed,
-  the launcher's finding the other discs, and `check.sh` giving them to every run); a fix in the
+  the launcher's finding the other discs, `check.sh` giving them to every run, and the menu's Reset game
+  starting the disc in the drive); a fix in the
   translated code (a write to the other CPU's SINIT or MINIT in a branch's delay slot gives that CPU its
   turn, as in the interpreter); and the 3D Control Pad, in analog or digital mode, for a game that reads
   it.

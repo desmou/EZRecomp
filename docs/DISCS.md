@@ -40,7 +40,10 @@ What has been seen working, and is checked by a recording:
 - NEW GAME on Disc 0 leads to Disc 1 (`disc0_to_disc1.txt`).
 - NEW GAME on Disc 2 asks for Disc 1, and the port puts it in.
 - A save state made after the change comes back with Disc 1 in the drive, though the port was started
-  with Disc 0, and the game goes on from it.
+  with Disc 0, and the game goes on from it. So does one made while the tray was open.
+- **Reset** in the menu after the change starts Disc 1, the disc in the drive, as a Saturn's reset
+  button does.
+- Run-ahead changes nothing in the change: the same frames, to the byte, as without it.
 
 **Not yet seen:** the ends of Disc 1 and Disc 2. The game uses the same screen and the same count
 there, and the port answers them by the rule above, but no test has played that far. If the port does
@@ -76,9 +79,10 @@ until you close it and start it again with that disc.
 
 - Enemy Zero saves with the voice recorder, to the Saturn's backup memory. The port keeps one backup
   memory for all four discs (`saves/backup.bin`), as the Saturn has one. So a save made on one disc
-  can be loaded from another, and the game then asks for the disc that save belongs to.
+  should load from another, the game then asking for the disc that save belongs to; that has not been
+  tried yet.
 - A save state keeps which disc is in the drive. Loading one puts that disc back, whichever disc the
-  port was started with.
+  port was started with. **Reset** keeps the disc that is in.
 
 ## For developers
 
