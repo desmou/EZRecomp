@@ -23,14 +23,16 @@ void CountFrame() {
 } // namespace
 
 void RegisterGame() {
-    enemyzero::RegisterDiscs();
-    enemyzero::RegisterControls();
+    // (first: the parts that watch every frame keep the hook they find and call it)
     if (const char *every = std::getenv("EZ_FRAME_PROGRESS")) {
         g_every = std::strtoull(every, nullptr, 10);
         if (g_every > 0) {
             TheGame().frame = CountFrame;
         }
     }
+    enemyzero::RegisterDiscs();
+    enemyzero::RegisterControls();
+    enemyzero::RegisterRumble();
 }
 
 } // namespace satrecomp
