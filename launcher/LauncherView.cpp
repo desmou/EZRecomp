@@ -171,6 +171,20 @@ void hero(Gdiplus::Graphics& g) {
     g.Restore(zone);
 }
 
+// What each Saturn button is on a keyboard and on a gamepad, as the port has them until the player changes them,
+// and what it does in Enemy Zero (docs/CONTROLS.md): in the corridors, and in the rooms where they differ
+constexpr std::array<std::array<const wchar_t*, 4>, 9> controls_table{{
+    {L"D-pad", L"Arrow keys", L"D-pad", L"Walk, turn; in rooms, change view"},
+    {L"Stick (3D pad)", L"", L"Left stick", L"Walk and turn, in analog mode"},
+    {L"Start", L"Enter", L"Start", L"Choose on the title"},
+    {L"A", L"Z", L"West", L"Examine, use; draw and fire"},
+    {L"B", L"X", L"South", L"Hold to run"},
+    {L"C", L"C", L"East", L"With up or down: look up, down"},
+    {L"X, Y", L"A, S", L"Left shoulder, north", L"Step sideways"},
+    {L"Z", L"D", L"Right shoulder", L"Nothing found yet"},
+    {L"L, R", L"Q, E", L"Triggers", L"Quick turn; in rooms, items"},
+}};
+
 void frame(Gdiplus::Graphics& g) {
     Color edge = tint(color(RGB(44, 64, 96), COLOR_WINDOWTEXT)), accent = tint(color(cyan, COLOR_HIGHLIGHT));
     fill(g, tint(color(panel, COLOR_WINDOW)), 345, 19, 630, 474);
@@ -188,8 +202,8 @@ void frame(Gdiplus::Graphics& g) {
     if (page != Page::Home)
         line(g, edge, 1, 373, 103, 947, 103);
     if (page == Page::Controls)
-        for (int row = 0; row <= 5; ++row)
-            line(g, edge, 1, 373, 160.f + row * 34, 947, 160.f + row * 34);
+        for (int row = 0; row <= int(controls_table.size()); ++row)
+            line(g, edge, 1, 373, 154.f + row * 26, 947, 154.f + row * 26);
     if (page == Page::Home && state.progress >= 0) {
         fill(g, tint(color(RGB(30, 50, 82), COLOR_BTNFACE)), 375, 480, 572, 4);
         fill(g, tint(color(gold, COLOR_HIGHLIGHT)), 375, 480, float(572 * std::min(1.0, state.progress)), 4);
@@ -326,14 +340,6 @@ LRESULT CALLBACK field_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR id,
     return result;
 }
 
-// What each Saturn button is on a keyboard and on a gamepad, as the port has them until the player changes them.
-constexpr std::array<std::array<const wchar_t*, 3>, 5> controls_table{{
-    {L"Directions", L"Arrow keys", L"D-pad"},
-    {L"Start", L"Enter", L"Start"},
-    {L"A, B, C", L"Z, X, C", L"West, south and east buttons"},
-    {L"X, Y, Z", L"A, S, D", L"Left shoulder, north, right shoulder"},
-    {L"L, R", L"Q, E", L"Triggers"},
-}};
 
 void draw_surface(HDC dc) {
     const bool show_logo = title_logo.image && !high_contrast;
@@ -382,14 +388,13 @@ void draw_surface(HDC dc) {
     } else {
         print(dc, 374, 49, 554, 45, heading_font, name_of(page), white);
         if (page == Page::Controls) {
-            print(dc, 376, 128, 150, 30, mono_font, L"SATURN", cyan);
-            print(dc, 536, 128, 150, 30, mono_font, L"KEYBOARD", cyan);
-            print(dc, 696, 128, 250, 30, mono_font, L"GAMEPAD", cyan);
+            const int column[] = {376, 486, 576, 726}, width[] = {108, 88, 148, 226};
+            const wchar_t* heading[] = {L"SATURN", L"KEYBOARD", L"GAMEPAD", L"IN ENEMY ZERO"};
+            for (int i = 0; i < 4; ++i) print(dc, column[i], 124, width[i], 30, mono_font, heading[i], cyan);
             for (size_t row = 0; row < controls_table.size(); ++row) {
-                const int y = 162 + int(row) * 34;
-                print(dc, 376, y, 150, 30, body_font, controls_table[row][0], secondary);
-                print(dc, 536, y, 150, 30, body_font, controls_table[row][1], white);
-                print(dc, 696, y, 250, 30, body_font, controls_table[row][2], white);
+                const int y = 154 + int(row) * 26;
+                for (int i = 0; i < 4; ++i)
+                    print(dc, column[i], y, width[i], 26, body_font, controls_table[row][i], i == 0 ? secondary : white);
             }
         }
     }

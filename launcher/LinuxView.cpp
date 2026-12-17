@@ -134,13 +134,18 @@ const char* name_of(Page which) {
     return "";
 }
 
-// What each Saturn button is on a keyboard and on a gamepad, as the port has them until the player changes them.
-constexpr std::array<std::array<const char*, 3>, 5> controls_table{{
-    {"Directions", "Arrow keys", "D-pad"},
-    {"Start", "Enter", "Start"},
-    {"A, B, C", "Z, X, C", "West, south and east buttons"},
-    {"X, Y, Z", "A, S, D", "Left shoulder, north, right shoulder"},
-    {"L, R", "Q, E", "Triggers"},
+// What each Saturn button is on a keyboard and on a gamepad, as the port has them until the player changes them,
+// and what it does in Enemy Zero (docs/CONTROLS.md): in the corridors, and in the rooms where they differ
+constexpr std::array<std::array<const char*, 4>, 9> controls_table{{
+    {"D-pad", "Arrow keys", "D-pad", "Walk, turn; in rooms, change view"},
+    {"Stick (3D pad)", "", "Left stick", "Walk and turn, in analog mode"},
+    {"Start", "Enter", "Start", "Choose on the title"},
+    {"A", "Z", "West", "Examine, use; draw and fire"},
+    {"B", "X", "South", "Hold to run"},
+    {"C", "C", "East", "With up or down: look up, down"},
+    {"X, Y", "A, S", "Left shoulder, north", "Step sideways"},
+    {"Z", "D", "Right shoulder", "Nothing found yet"},
+    {"L, R", "Q, E", "Triggers", "Quick turn; in rooms, items"},
 }};
 
 void surface() {
@@ -163,7 +168,7 @@ void surface() {
     line(edge, 1, 956, 493, 975, 474);
     if (page != Page::Home) line(edge, 1, 373, 103, 947, 103);
     if (page == Page::Controls)
-        for (int row = 0; row <= 5; ++row) line(edge, 1, 373, 160.f + row * 34, 947, 160.f + row * 34);
+        for (int row = 0; row <= int(controls_table.size()); ++row) line(edge, 1, 373, 154.f + row * 26, 947, 154.f + row * 26);
     if (page == Page::Home && state.progress >= 0) {
         fill(rgb(30, 50, 82), 375, 480, 572, 4);
         fill(gold, 375, 480, float(572 * std::min(1.0, state.progress)), 4);
@@ -183,14 +188,13 @@ void surface() {
     } else {
         print(374, 49, 554, 45, heading_font, 31, name_of(page), white);
         if (page == Page::Controls) {
-            print(376, 128, 150, 30, mono_font, 13, "SATURN", cyan);
-            print(536, 128, 150, 30, mono_font, 13, "KEYBOARD", cyan);
-            print(696, 128, 250, 30, mono_font, 13, "GAMEPAD", cyan);
+            const float column[] = {376, 486, 576, 726}, width[] = {108, 88, 148, 226};
+            const char* heading[] = {"SATURN", "KEYBOARD", "GAMEPAD", "IN ENEMY ZERO"};
+            for (int i = 0; i < 4; ++i) print(column[i], 124, width[i], 30, mono_font, 13, heading[i], cyan);
             for (size_t row = 0; row < controls_table.size(); ++row) {
-                const int y = 162 + int(row) * 34;
-                print(376, float(y), 150, 30, body_font, 15, controls_table[row][0], secondary);
-                print(536, float(y), 150, 30, body_font, 15, controls_table[row][1], white);
-                print(696, float(y), 250, 30, body_font, 15, controls_table[row][2], white);
+                const float y = 154 + float(row) * 26;
+                for (int i = 0; i < 4; ++i)
+                    print(column[i], y, width[i], 26, body_font, 15, controls_table[row][i], i == 0 ? secondary : white);
             }
         }
     }

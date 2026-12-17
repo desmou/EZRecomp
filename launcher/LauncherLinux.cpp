@@ -636,9 +636,10 @@ void frame(SDL_Renderer* renderer, float width, float height) {
                     376, 176, 560, 66);
         if (changed) clicked([] { save_options(); });
     } else if (page == Page::Controls) {
-        view::label("While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture, F5 and F9 save and load a "
-                    "state, and P pauses.",
-                    376, 344, 560, 44);
+        view::label("A 3D Control Pad's stick is your gamepad's left stick: Control pad, on the Controls page of the menu, says "
+                    "when. While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture, F5 and F9 save "
+                    "and load a state, and P pauses.",
+                    376, 394, 560, 66);
     } else if (page == Page::Build) {
         if (view::button("Build again", 375, 128, 270, 38, Look::Plain, idle && s.has_disc))
             clicked([] { begin_setup(options.disc, true); });

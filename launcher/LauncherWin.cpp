@@ -681,9 +681,10 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                         376, 176, 560, 66);
 
             view::label(Page::Controls,
-                        L"While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture, F5 and F9 save "
-                        L"and load a state, and P pauses.",
-                        376, 344, 560, 44);
+                        L"A 3D Control Pad's stick is your gamepad's left stick: Control pad, on the Controls page of the "
+                        L"menu, says when. While playing: Esc opens the menu, F11 switches full screen, F12 saves a "
+                        L"picture, F5 and F9 save and load a state, and P pauses.",
+                        376, 394, 560, 66);
 
             rebuild = view::button(Page::Build, L"Build again", id_rebuild, 375, 128, 270, 38);
             other_disc = view::button(Page::Build, L"Choose another disc…", id_other_disc, 653, 128, 285, 38);

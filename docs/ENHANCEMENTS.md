@@ -10,7 +10,7 @@ game, what was made and how it was checked. The table says where each step is.
 | 1 | Scaffold: the repository, the toolkit clone, `play.cmd` | Done |
 | 2 | Boot and translate: every scene on translated code | Under way: the setup's two recordings run entirely on translated code; later scenes to come |
 | 3 | Four discs | Done, but for the ends of Disc 1 and Disc 2 (not yet reached) |
-| 4 | Controls (and the 3D Control Pad) | Not started |
+| 4 | Controls (and the 3D Control Pad) | Done: the 3D Control Pad in the toolkit, the Controls tables; a real pad not yet tried ([Step 4](#step-4-controls)) |
 | 5 | Features | Not started |
 | 6 | Launchers | Done: updates on with a new key, artwork drawn in code; not yet played through ([Step 6](#step-6-launchers)) |
 | 7 | RecompLauncher and packaging | Not started |
@@ -164,6 +164,51 @@ All of it is in [DISCS.md](DISCS.md). In short:
   has played that far. The menu's Change disc is there if the port does not change the disc there.
 - A voice-recorder save made on one disc and loaded from another. The backup memory is one file for all four
   discs, so it can be; the game's own LOAD on another disc then asks for the save's disc, by the same rule.
+
+## Step 4: controls
+
+All of it is in [CONTROLS.md](CONTROLS.md). In short:
+
+### Found
+
+- The game reads the 3D Control Pad: it asks for its id (`0x16`) where it reads the pad (the pad's data at
+  `[0x0604ECA8]`: the id, the buttons at +4, the stick's X and Y at +8 and +9). In analog mode the stick
+  walks and turns Laura in the corridors and the D-pad there does nothing; in the rooms and the menus the
+  D-pad works in either mode (`disc1_new_game` plays the same, picture for picture, with a 3D pad plugged
+  in). L and R are read as buttons; the triggers' analog travel was not seen to do anything.
+- What each button does, from the tests and players' guides of the US release: the table in CONTROLS.md,
+  the README and the launcher's Controls page. Start chooses on the title; nothing was seen that Start or
+  Z does during play.
+- No combined buttons: the game asks for none (looking up is C with a direction, which `combos` cannot
+  hold).
+
+### Made
+
+- In the toolkit, with nothing of Enemy Zero's in it, for Deep Fear too: the 3D Control Pad at the
+  peripheral's level. `Machine::readAnalog`: when it says so, the SMPC reports the 3D Control Pad (`0x16`,
+  six bytes) in place of the control pad. `Game::analogPad` offers **Control pad** (Automatic, Saturn pad,
+  3D Control Pad) on the menu's Controls page. Automatic plugs in the 3D Control Pad and sets its mode
+  switch by what the player last used: the left stick analog, the D-pad or the arrow keys digital, so that
+  the D-pad still walks in the corridors. The stick and triggers are a gamepad's left stick and triggers.
+  Recordings always play with the control pad. `SATRECOMP_3D_PAD` plugs one in for tests.
+- `games/enemyzero/src/controls.cpp`: the game reads the 3D Control Pad, and what its stick does.
+- The default layouts are the toolkit's, as STHA Recomp's are.
+- The launchers' Controls page: a column for what each button does in Enemy Zero.
+
+### Checked
+
+- In the training maze, with a 3D pad plugged in by `SATRECOMP_3D_PAD`: the stick held forward, fully or
+  half way, walks Laura; held a little left or right (`44` or `BC`, inside what the title's menus take for
+  a press), it turns her one way or the other; at rest, with the recording's D-pad presses, she does not
+  move. Laura's room plays as without it.
+- All three recordings pass `dev.py check` with the toolkit's change (the pad is the control pad while a
+  recording plays). Mega Man 8 Recomp and Shining the Holy Ark Recomp pass theirs against it, with the
+  same frame hashes as before.
+- The menu's Game › Controls page shows Control pad; both launchers' Controls pages drawn.
+
+### Not yet seen
+
+- A real gamepad's stick and triggers, and how Automatic's switching feels: only you can try that.
 
 ## Step 6: launchers
 

@@ -4,6 +4,7 @@
 
 namespace enemyzero {
 
-void RegisterDiscs(); // discs.cpp: which disc the game asks for
+void RegisterDiscs();    // discs.cpp: which disc the game asks for
+void RegisterControls(); // controls.cpp: the 3D Control Pad
 
 } // namespace enemyzero
