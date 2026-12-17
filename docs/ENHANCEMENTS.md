@@ -97,6 +97,12 @@ it is single-player, and the launcher look follows the sibling ports, which are 
 - The setup plays each setup recording on its own disc (`scripts/build_game.py`, `tools/dev.py`: `RECORDINGS`
   lists the disc of each). A recording whose disc is missing is left out: the code only it reaches is then
   left to the interpreter, which runs it more slowly, and the setup says so.
+- `tools/devsaves.py`, as Mega Man 8 Recomp's: save states at five points the recordings reach (Disc 0's
+  title, the training's first corridor, the screen asking for Disc 1, Disc 1's title, Laura's room), made by
+  playing a recording from its own disc and taken by the game itself; `play` starts from one and `slots`
+  puts them in the menu's slots. Mega Man 8's are where its stages start, set by a few bytes of memory;
+  Enemy Zero's story points are not known well enough for that yet, so these are where the recordings go.
+  Each was looked at in a picture, and from the screen asking for Disc 1 the port changes the disc.
 - A fix in the toolkit (`441fc83`): a write to the other CPU's SINIT or MINIT in a branch's delay slot asks
   for the other CPU's turn, and the translated code had lost that request where the interpreter kept it.
   Enemy Zero's master does this, and `disc1_new_game`'s check parted at frame 4350 by one register of the
@@ -116,7 +122,6 @@ it is single-player, and the launcher look follows the sibling ports, which are 
 - The later scenes GOAL.md lists (VPS, an enemy killed, Laura hurt and killed, GAMEOVER.AVI, the network and
   crew databases, a voice-recorder save read back, the ending), each with a recording. They are far into the
   game: they come with the features that need them (step 5).
-- `tools/devsaves.py`, as Mega Man 8 Recomp's.
 
 ## Step 3: the four discs
 

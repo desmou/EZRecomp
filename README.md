@@ -177,7 +177,9 @@ make check FRAMES=10000 MOVIE=games/enemyzero/movies/disc0_training.txt
 make run                                      # play, in a window
 ```
 
-Generated files go to `work/enemyzero/` (the block database, the translated C++, saves) and builds
+`python tools/devsaves.py make` makes save states at the points the recordings reach (the training's
+corridor, Laura's room, the screen asking for a disc, the titles), and `play NAME` starts the game from
+one. Generated files go to `work/enemyzero/` (the block database, the translated C++, saves) and builds
 to `build/enemyzero/`. Both are made from the game and are never committed.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rules for changes, and `tools/audit.sh` checks the files for
 what must not be in them.
@@ -190,6 +192,7 @@ what must not be in them.
 | `satrecomp/` | A copy of the toolkit, made by its `tools/sync-toolkit.sh`. Never changed here: changes go to a clone of the toolkit's repository and are copied in. `satrecomp/COMMIT` says which commit it is (THIRD_PARTY_NOTICES.md lists what is on top of satrecomp's own). |
 | `docs/` | The discs, the controls, rumble, widescreen, smooth motion, the launcher, and the plan with what was found ([ENHANCEMENTS.md](docs/ENHANCEMENTS.md)) |
 | `tools/dev.py` | The build steps for a system without make, `prepare` for a fresh tree, and `launcher` |
+| `tools/devsaves.py` | Save states at the points the recordings reach, for trying a change there |
 | `tools/audit.sh` | Checks that nothing from the game, and no personal path, is among the tracked files |
 | `scripts/` | A player's setup: the build tools, then the build from the discs (`build_game.py`) |
 | `launcher/` | The launchers for Windows and Linux, and `package.py`, which makes them |
