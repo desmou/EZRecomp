@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The toolkit copy is now branch `recomps` of desmou/satrecomp (8a45561), the one the Saturn ports share,
+  in place of this port's own branch `ez`. It has everything `ez` had, with Deep Fear Recomp's and Virtual
+  On Recomp's toolkit work. Nothing changes in this game: its recordings give the same state at every
+  frame, the menu and the options are the same, and save states made with 0.1.1 load
+  (docs/ENHANCEMENTS.md, open question 5).
+
 ## 0.1.1
 
 - The launchers say which disc to choose: Disc 0, where the game begins, with the other three found in

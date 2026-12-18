@@ -175,6 +175,26 @@ in its header) and `extra_disc_name` let the launcher find it beside the player'
 a folder in it), say so under the disc, and start the game with it. Only read, like the first. Fighting
 Vipers takes Pepsiman from its Japanese release this way.
 
+**A game on several discs.** The player gives each disc they have with `--disc PATH`, once for each, the first in
+the drive at power on (`--other-disc PATH` gives one too, after those; a disc that cannot be read, or one given
+twice, is left out with a word on stderr). Each is known by its header's `CD-n/m` and named as `game.cfg`'s
+`discs` names them (`discs = Disc 0, Disc 1, Disc 2, Disc 3`; or a number, `discs = 2`: Disc 1 and Disc 2). The
+drive holds one at a time, and the game's files, sectors and CD tracks are read from the one in it. Changing a
+disc is done as on a Saturn: the drive's tray opens (the drive says so, and that the disc changed), the other disc
+goes in, and a second later the tray closes and the drive reads it. A game that goes to the BIOS's CD player then
+(`SYS_EXECDMP`, 0x0600026C, as many do, and as a game does on a soft reset) is left there until the drive has a disc
+in, which is then started as at power on. A game asks for a disc in one of two ways, by its sources:
+`Game::wantedDisc` (the disc it asks for now, by number: after each frame the port changes to it when the player
+gave it, and says which disc is needed when not), for a game that waits for the tray while it runs, as Enemy Zero
+does; or `AskForDisc(n)` (`runtime/lift.h`), for a game whose "insert disc 2" screen is answered by putting the
+disc in and starting the console again from it at the end of the frame, as Deep Fear's is. `DiscInDrive()`,
+`DiscsGiven()` and `ChangeDisc()` (`runtime/game.h`) are for a game's sources too. The menu's Game tab has a
+**Change disc** page, a row for each disc given that is not in the drive; Reset game starts the disc in the drive;
+a save state holds which disc was in by its number, so it loads whatever order the discs are given in (and is
+refused when the game was not given that disc). The launcher looks for the game's other discs beside the one the
+player chose (in its folder, a folder in it, or one beside it: the same product number, another `CD-n/m`) and
+starts the game with them all. Deep Fear's two discs and Enemy Zero's four work this way.
+
 **Data of the game's own sources in place of the disc's.** A game that reads through the CD drive (satrecomp's
 own machine) can give the drive other bytes for a file than the disc has, of the same size, by
 `SetDiscSectorFilter` (`runtime/lift.h`): it is handed every data sector the drive reads, by frame address, and may
@@ -368,6 +388,14 @@ hardware's picture, black at the sides, when the game says so frame by frame (`G
 staff roll). The other way round, a screen with no 3D floor is shown wide when the game says so frame by frame
 (`Game::wideScene`): for a game whose sources fill what the sides then show.
 
+A game that cannot be shown wider at all says so in its `game.cfg`, `widescreen = no`: one whose scenes are
+pictures drawn beforehand, no wider than the hardware's picture, so that the sides would have nothing of the
+scene. The port then offers no widescreen row, `--widescreen` gives a 4:3 picture (and says so), and the launcher
+shows no widescreen switch. A game can offer the switch all the same and keep every frame at 4:3 with black at the
+sides (`Game::pillarbox`; Deep Fear, whose rooms are pictures 336 dots across for a picture of 320); its own words
+for the menu's row then say what the player will see (`Game::wideHelp`, in place of the toolkit's "more at the
+sides").
+
 ## The Display page
 
 How the picture is put in the window (`port/main.cpp` registers these for every game; the first choice of each is
@@ -407,14 +435,35 @@ how the port always drew it):
   screen of another rate the pictures go up by the clock, evenly apart, and tear or not as that screen has it.
   A readout or the menu on the picture, a pause and a speed other than full leave the in-between pictures out.
   A game whose sources set `Game::betweenRuns` instead (a 3D game that makes a picture every other frame) gets
-  pictures in between drawn by the game itself with the camera part of the way: Off, 60 or 120 a second (docs/
-  VIDEO.md, Drawn by the game itself). Its newest picture is seen a frame later, each picture in between costs
+  pictures in between drawn by the game itself with the camera part of the way (or each thing it draws: the
+  game's sources say, and `Game::betweenRunsAbout` describes it): Off, 60 or 120 a second (docs/VIDEO.md, Drawn
+  by the game itself). Its newest picture is seen a frame later, each picture in between costs
   about two frames' work again (the frames that made the picture, run again), and it is not offered with
-  run-ahead at the same time: run-ahead on, it is off.
+  run-ahead at the same time: run-ahead on, it is off. In time with the screen, a picture's runs are made
+  after the frame's first picture has gone up, so that their work and the frame's own fall in different
+  refreshes (`Port::BetweenRunsNow`).
+  On a machine whose frames do not go a whole number of times into 60 or 120 (a PAL game, game.cfg's
+  `video = pal`: 50 frames a second), the pictures go up at the rate's own ticks instead
+  (`Port::SmoothTicksPerFrame`, `SmoothTicks`): at 60, 1 or 2 in a frame, at 120, 2 or 3. Each is drawn by the
+  game at its tick's moment, as far from the picture before to the new one as the tick is into the frames the
+  new picture is on display for (from the swap that shows it, `Gpu::DrawnSwapDelay`), so the moments go evenly
+  with the ticks whatever the two rates are; the frames' own pictures are not shown while those are. Its newest
+  picture is seen as many frames later as made it (two for a game of 25 pictures a second), and each tick costs
+  a run of those frames. On a screen of the rate chosen (within a hundredth) it keeps time with the screen as
+  above: the game at the screen's rate over the one chosen, 100% at 60.00 Hz and 99.9% at 59.94 Hz.
   For tests: `SATRECOMP_PRESENT_LOG=1` says every 600 pictures how far apart they went up;
+  `SATRECOMP_SPEED_LOG=1` says every 10 seconds how fast the game runs, and every 300 pictures how long a
+  picture's in-between runs took;
   `SATRECOMP_PRESENT_BURST=1` puts twelve up running, once, and says how long each took (those that took no
   time found the queue empty); `SATRECOMP_NO_REFRESH_WAIT=1` uses the queue on Windows too;
   `SATRECOMP_SCREEN_RATE=N` takes the screen's rate as given.
+- **Mesh as transparency** (`mesh_transparency`; GPU renderer; off by default): a polygon or sprite drawn as mesh
+  (the VDP1 draws it on every other pixel, a checkerboard that a television of the time blurred: shadows, glass,
+  effects) drawn whole at half strength over what is behind it. The VDP1's framebuffers as the GPU draws them have
+  a second channel for it: a mesh quad goes into that alone, the framebuffer's own value left under it, and a quad
+  drawn after it over the same pixel clears it; the picture is put together once with each and the two mixed half
+  and half (`video/gpu.h`, `SetMeshBlend`). The game's own framebuffer, as the software renderer and the game see
+  it, is not changed. Off, the second channel stays empty and the picture is as before.
 
 `SATRECOMP_WINDOW_KEYS` takes `FEATURE=name=value` too (as the menu would set it), and `SHOT=` of a shaded window
 is what the preset drew. With `SATRECOMP_TOUCH_MOUSE=1` the left mouse button is a finger (the touch controls are
@@ -464,9 +513,47 @@ Saturn buttons run together, then a title). They are actions of their own on the
 in `settings.ini` (`port/bindings.h`, `ParseCombos`), with no key or button until the player gives them one; held,
 they press each of their buttons. The launcher and the game read them from the same `game.cfg`.
 
+## One pad, and the Twin Stick
+
+**Port 2 empty.** A game that sets `Game::secondPortEmpty` has nothing in port 2 while nobody plays player 2 (no
+gamepad is theirs and no keys are chosen for them), as a Saturn with one pad: for a game that asks each connected
+player something on its first screen and waits for both (Virtual On asks which controller each has). The input
+movie keeps it in player 2's word (`port.h`, `kPadAbsent`, never a button), so a recording replays it; a movie
+without it has both ports connected, as before.
+
+**The Twin Stick.** Sega's Twin Stick (STN-50) reports itself as a pad: the left lever is the d-pad, the right
+lever Y, B, X and Z (up, down, left, right), the levers' triggers L and A and their buttons R and C. A game that
+knows when a player has one (`Game::twinStick(player)`: Virtual On's own controller choice) gets it from a
+gamepad's two sticks: the left stick and the d-pad the left lever, the right stick the right lever, the triggers
+the levers' triggers and the shoulder buttons their buttons. Player 1's keyboard matches it: the left lever on
+W, A, S, D with its trigger E and button Q, the right lever on I, J, K, L with its trigger U and button O, Return
+Start. Meanwhile the player's own buttons and keys are not looked at (the Twin Stick has no others), and those
+keys count as the game's (O and P are not the frame step's and the pause's). Player 2's keys stay as chosen.
+
 ## The look controls (a game's free camera)
 
 The window fills in `Look()` (`runtime/game.h`) every frame: a gamepad's right stick, and the keys I, J, K, L,
 U and O unless a player gave one to the game. Nothing else reads them, so a game's free camera can use them while
 the game gets its input as always (Fighting Vipers: `games/fighting_vipers/src/camera.cpp`).
 
+
+## The 3D Control Pad
+
+A game whose sources set `Game::analogPad` (`runtime/game.h`: the feature's description, what the game does with
+the stick) knows the 3D Control Pad's analog mode, and the port offers Controller (the Controls page): Automatic
+(the first choice, so a settings.ini without it has it), Saturn pad, or 3D Control Pad. Automatic: while a
+player's left stick is pushed (and for 0.6 s after it is let go) the game is given a 3D
+Control Pad in analog mode in that port (the SMPC's peripheral ID 0x16, six bytes: the buttons, then the stick's x
+and y, 0x80 in the middle, and the right and left triggers, 0 to 0xFF), and the digital pad otherwise; pressing the
+d-pad, or a key for a direction, gives it the digital pad at once. So the pad's mode switch is worked for the
+player, as a game in analog mode leaves the d-pad aside. A stick that is pushed is never exactly in the middle on
+either axis, as a real pad's is not (Deep Fear takes an axis at 0x80 for a stick at rest). A trigger is as far as
+it is pressed, or all the way while the pad's L or R is held. Saturn pad: the stick is the d-pad, as it always
+was. 3D Control Pad: the game is given the 3D Control Pad in analog mode always, the keys alone too; with the stick
+at rest the d-pad and the keys for the directions push it all the way, as the game leaves the d-pad's own bits
+aside (`Port::stick`, `Machine::readAnalog`, `frontend_sdl.cpp`, `ReadStick`).
+
+An input recording made while it is in use has two more columns on every line, each player's stick (`-` for the
+digital pad, or x, y, r and l in two hex digits each), and plays back the same whatever the choice;
+recordings without them are of the digital pad throughout. A game without `Game::analogPad` is given the digital
+pad always.

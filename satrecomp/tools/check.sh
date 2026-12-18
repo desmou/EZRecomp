@@ -7,8 +7,11 @@
 #      interpreter does): the two must give the same state, which checks each against the other;
 #   2. the game as it is played, twice: every run must be the same.
 #   check.sh [FRAMES] [MOVIE] [DISC...]
-# Environment: GAME, DISC, B (the build's folder; defaults as in build.mk). The discs after the movie are a game's
-# other discs, given to every run after DISC (a recording that changes discs).
+# Environment: GAME, DISC, B (the build's folder; defaults as in build.mk); BACKUP, a backup memory image
+# that every run starts from (each from a copy of its own: for a recording that loads what an earlier one
+# saved); ARGS, more arguments for the game (such as --features -rumble); OTHER_DISC, another disc of a game on
+# several (--other-disc: a path may have spaces, ARGS not). The discs after the movie are a game's other discs
+# too, given to every run after DISC (a recording that changes discs).
 set -e
 GAME=${GAME:-fighting_vipers}
 FRAMES=${1:-3000}
@@ -28,7 +31,12 @@ mkdir -p "$WORK/check"
 run() { # name, then environment settings
     name=$1
     shift
-    eval 'env "$@" "$PORT" --disc "$DISC"'"$OTHERS"' --headless --frames "$FRAMES" ${MOVIE:+--movie "$MOVIE"} \
+    if [ -n "$BACKUP" ]; then
+        cp "$BACKUP" "$WORK/check/${TAG}_$name.bup"
+    fi
+    # (ARGS split at its spaces, as the shell does)
+    eval 'env "$@" "$PORT" --disc "$DISC"'"$OTHERS"' ${OTHER_DISC:+--other-disc "$OTHER_DISC"} --headless --frames "$FRAMES" \
+        ${MOVIE:+--movie "$MOVIE"} ${BACKUP:+--backup "$WORK/check/${TAG}_$name.bup"} $ARGS \
         --hash-log "$WORK/check/${TAG}_$name.txt" > "$WORK/check/${TAG}_$name.log" 2>&1 &'
 }
 run interpreter SATRECOMP_NO_BLOCKS=1 SATRECOMP_NO_CALLS=1

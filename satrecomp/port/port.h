@@ -6,6 +6,7 @@
 #include "backend.h" // (which machine: runtime/backend.h)
 
 #include "disc_files.h"
+#include "hle_bios.h"
 #include "menu.h"
 #include "soundtrack.h"
 
@@ -46,6 +47,8 @@ enum PadButton : uint16_t {
     kPadY = 1u << 5,
     kPadZ = 1u << 4,
     kPadL = 1u << 3,
+    // (player 2's word alone, never a button: nothing is in port 2; Game::secondPortEmpty)
+    kPadAbsent = 1u << 0,
 };
 
 struct Options {
@@ -53,6 +56,9 @@ struct Options {
     std::string discPath;     // the disc in the drive at power on (the first --disc)
     std::vector<std::string> discPaths; // every --disc: a game of several discs is given each the player has
     std::string extraDiscPath; // another disc of the game: files not on discPath are read from it (optional)
+    // A game on several discs: its other discs (--other-disc, any number; empty ones left out), put in the drive when
+    // the game asks for one, or from the menu's Change disc
+    std::vector<std::string> otherDiscPaths;
     std::string soundtrack;   // a custom soundtrack's folder (soundtrack.h; none: "soundtrack" beside settings.ini)
     std::string backupPath;   // internal backup memory image (created when missing)
     std::string moviePlay;    // input movie to replay
@@ -84,10 +90,17 @@ struct Options {
     std::string shader;       // a shader preset to draw through, whatever the Display page says
 };
 
+// The 3D Control Pad's analog mode in a port (Game::analogPad): kStickOn and its stick and triggers as
+// Machine::readAnalog gives them; 0 for the digital pad
+constexpr uint64_t kStickOn = 1ull << 32;
+
 // An input movie: pad states that change at given frame numbers. Text format, one change per line:
-//   <frame> <pad1 hex> <pad2 hex>
+//   <frame> <pad1 hex> <pad2 hex> [<stick1> <stick2>]
+// A stick is `-` for the digital pad, or the 3D Control Pad's analog mode: x, y, r and l, two hex digits each (a
+// recording made with it in use has the two on every line; one without them is of the digital pad throughout).
 struct Movie {
     std::map<uint64_t, std::pair<uint16_t, uint16_t>> changes;
+    std::map<uint64_t, std::pair<uint64_t, uint64_t>> sticks; // (at the frames of changes, in a recording with them)
     bool Load(const std::string &path);
     bool Save(const std::string &path) const;
 };
@@ -104,19 +117,14 @@ struct Port {
 
     // Pad states (pressed bits) for the current frame
     std::atomic<uint16_t> pad[2] = {0, 0};
-    // The 3D Control Pad's stick and triggers, from each player's gamepad (X | Y << 8 | R << 16 | L << 24: machine.h,
-    // readAnalog), and where Control pad's Automatic has put the pad's mode switch: analog when the player last moved
-    // the stick, digital when they last pressed the D-pad (the game reads the D-pad's walking only in digital mode)
-    std::atomic<uint32_t> analog[2] = {0x8080, 0x8080};
-    std::atomic<bool> analogMode[2] = {false, false};
-    // The Saturn has a 3D Control Pad in its analog mode on that player's port (the game reads one, Game::analogPad, and
-    // the Control pad setting says so). Never while a recording plays or is made: recordings hold the buttons alone.
-    bool AnalogPad(int player) const;
+    // The 3D Control Pad's analog mode (kStickOn and its stick and triggers), or 0 for the digital pad
+    std::atomic<uint64_t> stick[2] = {0, 0};
     uint64_t frame = 0;
 
     Movie playMovie;
     Movie recMovie;
     uint16_t lastRec[2] = {0, 0};
+    uint64_t lastStick[2] = {0, 0};
     uint64_t autoState = 0;
 
     // Audio sink, set by the frontend (called on the emulation thread for every 44.1 kHz stereo sample)
@@ -141,6 +149,11 @@ struct Port {
     std::string discNote;
     int wantedBefore = 0; // (the disc the game last asked for and got: asked for again only after it stops asking)
     DiscFiles extraDiscFiles; // (--extra-disc: open when one was given and could be read)
+    std::string noteAsked; // a note for the top of the picture, for a while (the frontend shows it, then clears it)
+    // A game that asks for a disc and starts again from it (lift.h, AskForDisc): the disc asked for, put in at the end
+    // of the frame and the console started from it (DiscAsked); the last one asked for that was not given (said once)
+    int discAsked = 0, discMissing = 0;
+    void DiscAsked();
     bool haveExtraDisc = false;
     Soundtrack soundtrack; // (a custom soundtrack: soundtrack.h)
     void OpenSoundtrack();
@@ -164,6 +177,8 @@ struct Port {
     // columns at low resolution (320 or 352: a high-resolution picture's halved), and the rate of its frames: with
     // `progressive`, of a frame of 263 lines (a CRT's mode is made at it, interlaced or not), else as they come now
     void ScreenMode(int &columns, double &rate, bool progressive) const;
+    // A PAL game (game.cfg's video = pal): 50 frames a second of 313 lines, for a CRT's mode
+    bool Pal() const;
     bool quit = false; // the player chose the menu's "Quit game": the run stops
     bool MenuPicture(std::vector<uint32_t> &pixels, uint32_t &width, uint32_t &height);
     std::string menuTest; // tests: "FRAME:KEYS[:shot.png]": open the menu at that frame and press (u d l r a s)
@@ -193,9 +208,23 @@ struct Port {
     // run-ahead (each would show the other's frames).
     void BetweenRunsBefore();
     void BetweenRunsAfter();
+    // ... The runs for the picture drawn in the frame just run, if any are still to be made: at once after the
+    // frame, or where `betweenRunsLater` is set, when the frontend calls this (in time with the screen, after the
+    // frame's first picture went up, so that its work and theirs fall in different refreshes), and at the latest
+    // as the next frame starts. The game asks for them as the frame ends either way, and what they make is the
+    // same: the machine is put back after them.
+    void BetweenRunsNow();
+    bool betweenRunsLater = false;
     // How many in-between pictures each frame shows before its own (smooth_motion: for a game that draws them
-    // itself, one less than its pictures a frame)
+    // itself, one less than its pictures a frame; none at a rate of its own, below)
     uint32_t SmoothPerFrame() const;
+    // Smooth motion drawn by the game itself at a rate of its own: where the machine's frames do not go a whole
+    // number of times into the rate chosen (60 or 120 a second, and a PAL Saturn's 50 frames a second), the
+    // pictures go up at the rate's ticks instead, each the game's moment at its tick: SmoothTicksPerFrame, the
+    // rate's ticks to a frame (0: none, a whole number of pictures a frame as above); SmoothTicks, how many of the
+    // ticks fall in a frame run (its number, as `frame` was when it began), 1 or 2 at 60, 2 or 3 at 120
+    double SmoothTicksPerFrame() const;
+    uint32_t SmoothTicks(uint64_t run) const;
     // Widescreen switched while playing (the port's "widescreen" feature, which the menu changes): the
     // picture's shape and how much more the renderer draws at the sides. GPU only.
     void ApplyWidescreen(bool on);

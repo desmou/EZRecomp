@@ -56,7 +56,14 @@ set(GAME_SOUNDTRACK_DISCS "")
 # (whether the game has one at all, game.cfg's `custom_soundtrack = yes`: a game whose sources name its music,
 # Game::songs; without, the launcher shows no soundtrack row)
 set(GAME_CUSTOM_SOUNDTRACK 0)
+# (whether it can be wide at all: not with game.cfg's `widescreen = no`, a game whose scenes are pictures as wide as
+# the hardware's; then no widescreen switch)
+set(GAME_WIDESCREEN 1)
 if (EXISTS "${GAME_CFG}")
+    file(STRINGS "${GAME_CFG}" widescreen_line REGEX "^widescreen[ \t]*=[ \t]*no")
+    if (widescreen_line)
+        set(GAME_WIDESCREEN 0)
+    endif ()
     file(STRINGS "${GAME_CFG}" GAME_SOUNDTRACK_DISCS REGEX "^soundtrack_discs[ \t]*=")
     string(REGEX REPLACE "^soundtrack_discs[ \t]*=[ \t]*" "" GAME_SOUNDTRACK_DISCS "${GAME_SOUNDTRACK_DISCS}")
     file(STRINGS "${GAME_CFG}" custom_soundtrack_line REGEX "^custom_soundtrack[ \t]*=[ \t]*yes")
@@ -71,6 +78,15 @@ if (EXISTS "${GAME_CFG}")
     file(STRINGS "${GAME_CFG}" GAME_DISCS REGEX "^discs[ \t]*=")
     string(REGEX REPLACE "^discs[ \t]*=[ \t]*" "" GAME_DISCS "${GAME_DISCS}")
 endif ()
+# (a number alone, as `discs = 2`: that many, named "Disc 1" and on)
+if (GAME_DISCS MATCHES "^[0-9]+$")
+    set(count ${GAME_DISCS})
+    set(GAME_DISCS "")
+    foreach (n RANGE 1 ${count})
+        list(APPEND GAME_DISCS "Disc ${n}")
+    endforeach ()
+    string(REPLACE ";" ", " GAME_DISCS "${GAME_DISCS}")
+endif ()
 # (where the game's players talk, game.cfg's `community_url` (a Discord invite, say), `community_title`,
 # `community_detail` and `community_button`: a card on the launcher's Game page under Play,
 # recomp-common's Description::community_url; no url: none)
@@ -83,7 +99,7 @@ foreach (key url title detail button)
     endif ()
 endforeach ()
 target_compile_definitions(launcher PRIVATE
-    "LAUNCHER_SOUNDTRACK_DISCS=\"${GAME_SOUNDTRACK_DISCS}\"" "LAUNCHER_CUSTOM_SOUNDTRACK=${GAME_CUSTOM_SOUNDTRACK}"
+    "LAUNCHER_SOUNDTRACK_DISCS=\"${GAME_SOUNDTRACK_DISCS}\"" "LAUNCHER_CUSTOM_SOUNDTRACK=${GAME_CUSTOM_SOUNDTRACK}" "LAUNCHER_WIDESCREEN=${GAME_WIDESCREEN}"
     LAUNCHER_DISC_NAME="${DISC_NAME}" LAUNCHER_DISC_PRODUCT="${DISC_PRODUCT}" LAUNCHER_DISC_VERSION="${DISC_VERSION}"
     "SATRECOMP_COMBOS=\"${GAME_COMBOS}\""
     "LAUNCHER_EXTRA_DISC_PRODUCT=\"${GAME_EXTRA_DISC_PRODUCT}\"" "LAUNCHER_EXTRA_DISC_NAME=\"${GAME_EXTRA_DISC_NAME}\""

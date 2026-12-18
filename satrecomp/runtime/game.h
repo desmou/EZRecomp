@@ -111,9 +111,24 @@ struct Game {
     // The sources ask for the gamepad to shake (Rumble, below): the port offers Rumble, with this for its
     // description (when it shakes, for the player). nullptr: not offered.
     const char *rumble = nullptr;
-    // The game reads the 3D Control Pad's analog mode: the port offers Control pad (Automatic, Saturn pad, 3D Control
-    // Pad) on the Controls page, with this for what the stick does in the game. nullptr: not offered, always a control pad.
+    // The game knows the 3D Control Pad's analog mode (peripheral ID 0x16: the buttons, the stick and the two
+    // triggers): the port offers Analog stick, with this for its description (what the game does with the stick, for
+    // the player), and while the left stick is in use gives the game a 3D Control Pad in that mode with the gamepad's
+    // stick and triggers, and the digital pad otherwise (Port::stick, Machine::readAnalog). nullptr: not offered.
     const char *analogPad = nullptr;
+    // Port 2 has nothing in it while nobody plays player 2 (no gamepad is theirs and no keys are chosen for them),
+    // as on a Saturn with one pad: for a game that asks both players something when two pads are connected (its
+    // first screen, which controller each has) and waits for both. The input movie has it (port.h, kPadAbsent).
+    // Not set: both ports always have a pad.
+    bool secondPortEmpty = false;
+    // Whether a player's gamepad is to be the Saturn Twin Stick now (the game's own controller choice, say): the
+    // left stick and the d-pad are then the left lever (the directions), the right stick the right lever (up Y,
+    // down B, left X, right Z), the left trigger and shoulder button the left lever's trigger and button (L, R),
+    // the right trigger and shoulder button the right lever's (A, C), and Start Start, as the Twin Stick reports
+    // them (Sega's STN-50, the Twin Stick user's manual). Player 1's keyboard then matches it (W A S D, E and Q;
+    // I J K L, U and O; port/frontend_sdl.cpp, kTwinKeys). Asked as the controllers are read, on the host's side
+    // (not the game's: a flag the game's frame hook keeps, not memory read now). Not given: never.
+    bool (*twinStick)(int player) = nullptr;
     // The disc's music, for a custom soundtrack (port/soundtrack.h); none: its files go by the tracks' numbers alone
     std::vector<Song> songs;
     std::vector<SongDisc> songDiscs;
@@ -152,6 +167,9 @@ struct Game {
     // The game's sources' widescreen is not finished: the menu says so ("Widescreen (experimental)", and its
     // description that parts of the game may be drawn wrongly).
     bool wideExperimental = false;
+    // What the menu's Widescreen row says, for the player, where the toolkit's own words (more at the sides) are not
+    // what the game shows. nullptr: those words.
+    const char *wideHelp = nullptr;
     // Zoom (the Display page's, offered with this): for a game that shows its films and scenes inside a frame of black
     // of its own, the part of the hardware's picture that holds all the frame just run shows, in dots of its 4:3 part
     // at low resolution (`zoomAcross` columns, its own lines); false: the whole picture (a screen that draws beyond
@@ -190,6 +208,18 @@ struct Game {
     // player did not, it says which disc is needed. Not given: the disc is changed only when the player says (the
     // menu's Change disc).
     int (*wantedDisc)() = nullptr;
+    // ... and for a game whose sources put every thing it draws part of the way, not the camera alone: what the
+    // Smooth motion feature says it does (nullptr: the camera's words above).
+    const char *betweenRunsAbout = nullptr;
+    // ... and the frames run again start this many frames after the one the picture before was drawn in (0: that
+    // frame), to take less time: for a game that does nothing toward a picture's drawing in those frames that a copy
+    // of the machine taken after them does not hold, and whose sources then find the picture's things without seeing
+    // it begin (the second CPU may start it in a frame not run again).
+    uint32_t betweenRunsLater = 0;
+    // ... and for a game whose floor, the VDP2's rotation screen, changes with the swap that shows a picture (made
+    // in the same frames as the picture): each picture in between shows the floor that much of the way from the one
+    // shown with the picture before (video/gpu.h, SetBetweenFloor). Not given: the floor as the frame has it.
+    bool betweenFloor = false;
 };
 // Filled in by RegisterGame (lift.h)
 Game &TheGame();

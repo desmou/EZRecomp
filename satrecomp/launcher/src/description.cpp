@@ -157,7 +157,8 @@ std::vector<std::string> find_other_discs(const std::string& disc) {
     for (const std::filesystem::path& where : folders) {
         std::vector<std::filesystem::path> images;
         for (const auto& entry : std::filesystem::directory_iterator(where, error)) {
-            if (entry.is_regular_file(error) && is_disc_image(lower_extension(entry.path().string()))) {
+            const std::string ext = lower_extension(entry.path().string());
+            if (entry.is_regular_file(error) && is_disc_image(ext) && ext != ".bin") { // (a .cue's tracks: the .cue is read)
                 images.push_back(entry.path());
             }
         }
@@ -334,6 +335,8 @@ const launcher::Description& launcher::describe() {
             {"high_resolution", "High resolution", "Polygons drawn at the window's resolution. Off: the original's.", true, nullptr},
             {"widescreen", "Widescreen", "16:9: fights show more at the sides. Needs high resolution.", false, "high_resolution"},
         };
+        if (!LAUNCHER_WIDESCREEN) // (game.cfg's widescreen = no: a game that cannot be wide)
+            d.display.pop_back();
         // (where the players talk, game.cfg's community_url and the rest: a card on the Game page under Play)
         if (std::strlen(LAUNCHER_COMMUNITY_URL) > 0) {
             d.community_url = LAUNCHER_COMMUNITY_URL;

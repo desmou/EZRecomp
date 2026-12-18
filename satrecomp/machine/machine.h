@@ -55,6 +55,14 @@ public:
     void LoadRom(const uint8 *data, size_t size);
     // Code (work RAM addresses lo..hi) that needs the two CPUs to alternate in short slices whenever either runs
     // it, as the hardware runs them side by side (game.cfg fine_slices: Fighters Megamix's movie player)
+    // A PAL Saturn (a European game's game.cfg: video = pal): 50 frames a second, of 313 lines (312.5 interlaced), at
+    // the PAL dot clocks; the VDP2 says PAL, and the SMPC gives Europe's area code. Set before Reset; kept by it.
+    void SetPal(bool pal) {
+        m_pal = pal;
+    }
+    bool Pal() const {
+        return m_pal;
+    }
     void SetFineSlices(uint32 lo, uint32 hi) {
         m_fineLo = lo & 0x07FFFFFF;
         m_fineHi = hi & 0x07FFFFFF;
@@ -94,9 +102,10 @@ public:
     }
     // The buttons a player holds (Saturn control pad layout, 1 = pressed), asked when the game reads the pads
     std::function<uint16(int player)> readPad;
-    // A 3D Control Pad in its analog mode on that port: true, with its stick and triggers in `axes` (X, 0 left to 255
-    // right; Y, 0 up to 255 down; R and L, 0 let go to 255 held down). Asked with readPad; unset or false: a control pad
-    std::function<bool(int player, uint8 axes[4])> readAnalog;
+    // A 3D Control Pad in analog mode in that port, in place of the digital pad, when this gives true: its stick (x
+    // and y: 0 at the left and the top, 0x80 in the middle, 0xFF at the right and the bottom) and its triggers (r and
+    // l: 0 let go, 0xFF all the way), as x | y << 8 | r << 16 | l << 24; the buttons as readPad gives them
+    std::function<bool(int player, uint32 &axes)> readAnalog;
     // Seconds since 1970, for the SMPC's clock (asked when the game reads it)
     std::function<int64_t()> readClock;
 
@@ -119,11 +128,12 @@ public:
     uint64 Now() const {
         return m_now;
     }
-    // The lines a second the video chips send now (the dot clock's: 15,718 with 320 dots a line, 15,734 with 352),
-    // and the lines of a frame: 263, or 262.5 interlaced (its two fields, of 263 and 262). For the frame rate, and an
-    // arcade monitor's mode (port/frontend_sdl.cpp)
+    // The lines a second the video chips send now (the dot clock's: 15,718 with 320 dots a line, 15,734 with 352;
+    // PAL 15,625), and the lines of a frame: 263, or 262.5 interlaced (its two fields, of 263 and 262); PAL 313 and
+    // 312.5. For the frame rate, and an arcade monitor's mode (port/frontend_sdl.cpp)
     double LineRate() const;
     double FrameLines() const;
+    double ProgressiveLines() const;
     // Save states: everything of the machine that a later moment depends on (runtime/state.h)
     void Serialize(Archive &ar);
     // What the CPUs have asked of the SMPC and the CD drive (for --stats)
@@ -155,6 +165,7 @@ private:
     uint32 m_fineLo = 0, m_fineHi = 0; // code where the two CPUs always alternate in short slices (SetFineSlices)
     uint32 m_clock = 26846591; // SH-2 cycles a second (changes with the dot clock: 320 or 352 dots a line)
     bool m_clock352 = false;
+    bool m_pal = false;
 
     void Run();
     void SetClock(bool dots352);
@@ -258,9 +269,29 @@ private:
         uint8 status = 0x01;  // 0 busy, 1 pause, 2 standby, 3 play, 4 seek, ...
         uint32 fad = 150;     // where the drive's pickup is
         uint32 playEnd = 0;
-        uint32 buffered = 0;  // sectors read into the buffer and not taken
+        uint32 buffered = 0;  // sectors read into the buffer and not taken, in all partitions
         uint32 bufferFAD[200] = {}; // ... their frame addresses, oldest first
+        uint8 bufferPartition[200] = {}; // ... and the partition each is in
+        uint8 bufferPool[200] = {}; // ... and for a sector the game put there itself, its data in `pool` (0xFF: the disc's)
+        uint8 pool[200][2352] = {}; // sectors the game put into the buffer ("put sector data"), whole (as from the disc)
+        uint8 transferPool[200] = {}; // (transferFAD's sectors: the same)
+        bool putting = false;       // the data port takes the game's sectors for a partition
+        uint8 getLength = 0, putLength = 0; // the sector lengths (command 60): 0 2048, 1 2336, 2 2340, 3 2352 bytes
+        uint16 sectorWords = 1024;  // the words of each sector at the data port, in this transfer
+        uint8 putPartition = 0;
+        uint8 putPool[200] = {};    // ... into these, transferSize words in all
+        // The selector: the drive's sectors go to one filter (the CD device connection); a filter passes a sector to
+        // a partition of the buffer (its true connection) or on to another filter (its false connection); 0xFF:
+        // nowhere. A Mode 1 sector has no subheader, so its file, channel, submode and coding are all 0.
+        struct Filter {
+            uint32 start, count;          // the range of frame addresses (mode bit 6)
+            uint8 mode;                   // 1 file, 2 channel, 4 submode, 8 coding, 0x10 reversed, 0x40 range
+            uint8 file, channel, submodeMask, submodeValue, codingMask, codingValue;
+            uint8 trueConnection, falseConnection;
+        } filters[24] = {};
+        uint8 deviceConnection = 0;
         bool reading = false;
+        bool music = false; // a play of audio tracks, which the music player plays (cd.cpp, CD music)
         bool responseTaken = true; // the last command's response has been read
         uint16 transfer[204] = {}; // words waiting at the data port: the TOC, or
         uint32 transferFAD[200] = {}; // sectors from the buffer, by frame address (transferSectors of them)
@@ -279,7 +310,11 @@ private:
     void CdCommand();
     void CdReport(uint8 status);
     void CdPeriodic();
-    void CdSectorRange(uint32 &first, uint32 &count);
+    uint32 CdSectorRange(uint32 *indices);
+    uint32 CdPartitionCount(uint8 partition) const;
+    void CdRemove(const uint32 *indices, uint32 count);
+    void CdResetFilters();
+    uint8 CdFreePool() const; // a place in the pool no sector uses (0xFF: none)
     void CdResumeIfRoom();
 };
 

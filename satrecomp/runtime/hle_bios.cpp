@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <set>
@@ -436,6 +437,11 @@ namespace {
         Access::Write16(c, 0xFFFFFEE0, 1);
         W32(c, kScu + 0xC4, 1);
         Access::Write16(c, 0x25F80000, static_cast<uint16_t>(g.clockMode));
+        // (an input capture the slave signalled before is old news: the clock change has stopped the slave. Left
+        // set, with the interrupt let through here and no handler at its vector, it would interrupt the master
+        // again and again as soon as the game lowers its mask: Virtual On's attract, after a game, stayed black.
+        // The timer's other flags stay as they are.)
+        Access::Write8(c, 0xFFFFFE11, Access::Read8(c, 0xFFFFFE11) & 0x0F);
         Access::Write8(c, 0xFFFFFE10, 0x81);
         InitScu(c);
         Access::SetVBR(c, kRam);
@@ -616,7 +622,10 @@ namespace {
             return;
         }
         if (device != 0 || mem.Size() == 0) { // (only the internal memory, and only if the port was given one)
-            R[0] = kBupNone;
+            // BUP_Dir answers with the number of files, and on a device that is not there it finds none: Virtual
+            // On asks for its file on the cartridge (device 1) whatever the devices are, and takes any count but 0
+            // for a file found there, which it then fails to read ("The saved file could not be loaded properly")
+            R[0] = function == 6 ? 0 : kBupNone;
             return;
         }
         if (function == 1) { // BUP_Format(device)
@@ -805,7 +814,14 @@ bool Run(SH2 &c, uint32_t offset) {
         return true;
     }
     if (routine >= kBupFirst && routine <= kBupLast) {
+        // SATRECOMP_BUP_TRACE=1: every call of the backup library, where from, and what it answered
+        static const bool trace = std::getenv("SATRECOMP_BUP_TRACE") != nullptr;
+        const uint32_t r4 = Access::R(c)[4], r5 = Access::R(c)[5], r6 = Access::R(c)[6], from = Access::PR(c);
         Bup(c, routine - kBupFirst);
+        if (trace) {
+            std::fprintf(stderr, "bup: function %u (%08X, %08X, %08X) from %08X: %08X\n", routine - kBupFirst, r4, r5, r6,
+                         from, Access::R(c)[0]);
+        }
         Return(c);
         Access::AddCycles(c, 200);
         return true;
@@ -868,7 +884,8 @@ bool Run(SH2 &c, uint32_t offset) {
         // SYS_EXECDMP: the game gives the machine to the BIOS's CD player, as a game does when its disc is
         // changed. The picture goes, the sound stops and the slave CPU with it; when the drive has a disc in and
         // has read it, that disc is started as at power on (the system manager's reset), as the BIOS starts a
-        // game disc put in while it shows its CD player.
+        // game disc put in while it shows its CD player. (A game goes there on a soft reset too: Deep Fear when its
+        // "insert disc 2" picture is answered with A+B+C+Start; the disc in the drive is then started at once.)
         if (!c.IsMaster()) {
             Access::SetPC(c, Address(kIdle));
             break;

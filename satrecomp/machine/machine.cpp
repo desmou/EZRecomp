@@ -104,7 +104,11 @@ void Machine::Reset(bool hard) {
 
 void Machine::SetClock(bool dots352) {
     m_clock352 = dots352;
-    m_clock = dots352 ? 28636364 : 26846591; // (39.375 MHz x 8/11, or x 120/176)
+    if (m_pal) {
+        m_clock = dots352 ? 28437500 : 26687500; // (PAL: 28.4375 MHz and 26.6875 MHz)
+    } else {
+        m_clock = dots352 ? 28636364 : 26846591; // (39.375 MHz x 8/11, or x 120/176)
+    }
 }
 
 void Machine::RunFrame() {
@@ -703,7 +707,7 @@ void Machine::SmpcStatusReport() {
     s.OREG[6] = bcd(t.tm_min);
     s.OREG[7] = bcd(t.tm_sec);
     s.OREG[8] = 0;    // no cartridge
-    s.OREG[9] = 0x04; // area: North America
+    s.OREG[9] = m_pal ? 0x0C : 0x04; // area: Europe (PAL), or North America
     s.OREG[10] = static_cast<uint8>(0x34 | (m_clock352 << 6));
     s.OREG[11] = 0;
     for (int i = 0; i < 4; i++) {
@@ -711,26 +715,29 @@ void Machine::SmpcStatusReport() {
     }
 }
 
-// The peripherals' data: for each port, what is connected (one control pad, or a 3D Control Pad in its analog mode)
-// and its buttons
+// The peripherals' data: for each port, what is connected (one control pad, a 3D Control Pad in analog mode, or for
+// player 2 perhaps nothing: readPad's bit 0, port.h kPadAbsent) and its buttons (and the 3D pad's stick and triggers)
 void Machine::SmpcPeripheralReport() {
     auto &s = m_smpc;
     const bool first = s.reportOffset == 0;
     if (first) {
         s.reportSize = 0;
         for (int player = 0; player < 2; player++) {
-            const uint16 buttons = static_cast<uint16>(~(readPad ? readPad(player) : 0) | 0x0007); // (0 = pressed)
-            uint8 axes[4] = {0x80, 0x80, 0, 0};
+            const uint16 held = readPad ? readPad(player) : 0;
+            if (player == 1 && (held & 0x0001)) {
+                s.report[s.reportSize++] = 0xF0; // nothing connected
+                continue;
+            }
+            const uint16 buttons = static_cast<uint16>(~held | 0x0007); // (0 = pressed)
+            uint32 axes = 0;
             const bool analog = readAnalog && readAnalog(player, axes);
-            s.report[s.reportSize++] = 0xF1; // one peripheral, connected directly
-            // a digital pad (type 0, two bytes), or the 3D Control Pad's analog mode (type 1, six: the same two, then
-            // the stick's X and Y and the R and L triggers)
-            s.report[s.reportSize++] = analog ? 0x16 : 0x02;
+            s.report[s.reportSize++] = 0xF1;                  // one peripheral, connected directly
+            s.report[s.reportSize++] = analog ? 0x16 : 0x02;  // a 3D Control Pad in analog mode, six bytes; a digital pad, two
             s.report[s.reportSize++] = static_cast<uint8>(buttons >> 8);
             s.report[s.reportSize++] = static_cast<uint8>(buttons);
             if (analog) {
-                for (const uint8 axis : axes) {
-                    s.report[s.reportSize++] = axis;
+                for (int i = 0; i < 4; i++) {
+                    s.report[s.reportSize++] = static_cast<uint8>(axes >> (8 * i)); // x, y, r, l
                 }
             }
         }

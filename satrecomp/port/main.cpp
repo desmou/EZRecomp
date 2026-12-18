@@ -34,6 +34,8 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
+#include <chrono>
 #include <cstdlib>
 #include <optional>
 #include <map>
@@ -85,13 +87,26 @@ bool Movie::Load(const std::string &path) {
         return false;
     }
     char line[256];
+    // (a stick: `-`, the digital pad, or x y r l in two hex digits each)
+    auto stick = [](const char *text) -> uint64_t {
+        unsigned x, y, r, l;
+        if (sscanf(text, "%2x%2x%2x%2x", &x, &y, &r, &l) != 4) {
+            return 0;
+        }
+        return kStickOn | x | y << 8 | r << 16 | static_cast<uint64_t>(l) << 24;
+    };
     while (fgets(line, sizeof(line), f)) {
         unsigned long long frame;
         unsigned p1 = 0, p2 = 0;
-        if (line[0] == '#' || sscanf(line, "%llu %x %x", &frame, &p1, &p2) < 2) {
+        char s1[16] = "", s2[16] = "";
+        const int fields = line[0] == '#' ? 0 : sscanf(line, "%llu %x %x %15s %15s", &frame, &p1, &p2, s1, s2);
+        if (fields < 2) {
             continue;
         }
         changes[frame] = {static_cast<uint16_t>(p1), static_cast<uint16_t>(p2)};
+        if (fields >= 4) {
+            sticks[frame] = {stick(s1), fields >= 5 ? stick(s2) : 0};
+        }
     }
     fclose(f);
     return true;
@@ -102,15 +117,53 @@ bool Movie::Save(const std::string &path) const {
     if (!f) {
         return false;
     }
-    fprintf(f, "# satrecomp input movie: frame pad1 pad2 (pressed bits, hex)\n");
+    auto stick = [](uint64_t value) {
+        char text[16] = "-";
+        if (value & kStickOn) {
+            snprintf(text, sizeof(text), "%02x%02x%02x%02x", static_cast<unsigned>(value & 0xFF), static_cast<unsigned>(value >> 8 & 0xFF),
+                     static_cast<unsigned>(value >> 16 & 0xFF), static_cast<unsigned>(value >> 24 & 0xFF));
+        }
+        return std::string(text);
+    };
+    if (sticks.empty()) {
+        fprintf(f, "# satrecomp input movie: frame pad1 pad2 (pressed bits, hex)\n");
+    } else {
+        fprintf(f, "# satrecomp input movie: frame pad1 pad2 (pressed bits, hex) stick1 stick2 (the 3D Control Pad's analog mode: x y r "
+                   "l, hex; - the digital pad)\n");
+    }
     for (auto &[frame, pads] : changes) {
-        fprintf(f, "%llu %04x %04x\n", static_cast<unsigned long long>(frame), pads.first, pads.second);
+        fprintf(f, "%llu %04x %04x", static_cast<unsigned long long>(frame), pads.first, pads.second);
+        if (!sticks.empty()) {
+            const auto it = sticks.find(frame);
+            const std::pair<uint64_t, uint64_t> both = it != sticks.end() ? it->second : std::pair<uint64_t, uint64_t>{0, 0};
+            fprintf(f, " %s %s", stick(both.first).c_str(), stick(both.second).c_str());
+        }
+        fprintf(f, "\n");
     }
     fclose(f);
     return true;
 }
 
 static_assert(satrecomp::MotionName(0) >> 24 == satrecomp::video::Renderer::kMotionMark);
+
+// Whether the game can be shown wider than 4:3 at all: not for one whose game.cfg says `widescreen = no` (a game
+// whose scenes are pictures drawn beforehand, as wide as the hardware's picture: the sides would have nothing)
+static bool WidescreenOffered() {
+#ifdef GAME_WIDESCREEN
+    return std::string(GAME_WIDESCREEN) != "no";
+#else
+    return true;
+#endif
+}
+
+// A game for a PAL Saturn (game.cfg's video = pal): 50 frames a second, so the features' words give its rates
+static bool PalGame() {
+#ifdef GAME_VIDEO
+    return std::string(GAME_VIDEO) == "pal";
+#else
+    return false;
+#endif
+}
 
 // The port's own features, beside the game's: in the launcher's list (but for widescreen, whose switch is the
 // launcher's own) and the menu, as the game's are
@@ -120,14 +173,19 @@ static void RegisterPortFeatures() {
                              "Shows the game a frame or two further on than it is, so that what you press is seen sooner (input lag "
                              "taken away). The game runs exactly as without it; it takes two or three times the processor.",
                              0, {"Off", "1 frame", "2 frames"}});
-    if (game.wideExperimental) {
+    if (!WidescreenOffered()) {
+        // (no widescreen row: game.cfg's widescreen = no)
+    } else if (game.wideExperimental) {
         game.features.push_back({"widescreen", "Display", "Widescreen (experimental)",
-                                 "16:9, with more of the stage at the sides. Experimental: parts of the game are drawn wrongly or "
-                                 "not in the middle with it. The launcher's switch changes with it.",
+                                 game.wideHelp ? game.wideHelp
+                                               : "16:9, with more of the stage at the sides. Experimental: parts of the game are "
+                                                 "drawn wrongly or not in the middle with it. The launcher's switch changes with it.",
                                  satrecomp::kFeatureFirstPage});
     } else {
         game.features.push_back({"widescreen", "Display", "Widescreen",
-                                 "16:9: fights show more at the sides. The launcher's switch changes with it. Needs high resolution.",
+                                 game.wideHelp ? game.wideHelp
+                                               : "16:9: fights show more at the sides. The launcher's switch changes with it. Needs "
+                                                 "high resolution.",
                                  satrecomp::kFeatureFirstPage});
     }
     if (game.zoomView) {
@@ -154,6 +212,11 @@ static void RegisterPortFeatures() {
                              "picture waits for the screen's next refresh, with no tearing (the newest picture is shown, so "
                              "the game keeps its speed). With the GPU renderer; set on the launcher.",
                              0, {"Off", "On"}});
+    // (mesh_transparency: video/gpu.h SetMeshBlend)
+    game.features.push_back({"mesh_transparency", "Display", "Mesh as transparency",
+                             "The Saturn draws some see-through things (shadows, glass, effects) as a checkerboard: every "
+                             "other pixel, which a television of its time blurred together. On: each drawn whole at half "
+                             "strength over what is behind it, as it looked then. With the GPU renderer."});
     // (in-between pictures: video/renderer.h SetBetween; shown by port/frontend_sdl.cpp. For a game whose sources
     // name what its sprites are: runtime/game.h, MotionName.)
     if (game.smoothMotion) {
@@ -164,28 +227,48 @@ static void RegisterPortFeatures() {
                                  "time with the screen (the game a fraction of a percent faster or slower for it). Needs high "
                                  "resolution; the menu on the picture stops it while it shows.",
                                  0, {"Off", "120 a second", "180 a second", "240 a second"}});
+    } else if (game.betweenRuns && PalGame()) {
+        // (the same, for a game of a PAL Saturn's 50 frames a second: 60 and 120 do not go into those a whole number
+        // of times, so the pictures go up at the rate's ticks, each the game's moment at its tick, SmoothTicksPerFrame)
+        game.features.push_back({"smooth_motion", "Display", "Smooth motion",
+                                 "For a screen of 60 Hz or 120 Hz: a picture at each of the screen's refreshes, drawn by the "
+                                 "game itself with what moves part of the way between its own pictures, so that a game of 50 "
+                                 "frames a second moves smoothly on it. The game itself runs as ever. What moves is shown "
+                                 "two frames (1/25 s) later. Each picture is the game's frames run again, which takes the "
+                                 "computer time: 120 needs a fast one. Where the screen's rate is the one chosen, the "
+                                 "pictures keep time with the screen. Needs high resolution; not with run-ahead; the menu on "
+                                 "the picture stops it while it shows.",
+                                 0, {"Off", "60 a second", "120 a second"}});
     } else if (game.betweenRuns) {
         // (a game that draws its in-between pictures itself: Port::BetweenRunsBefore, BetweenRunsAfter. They can
         // make up to 7 a picture, 240 a second for a game of 30, but each costs about two frames' work again.)
         game.features.push_back({"smooth_motion", "Display", "Smooth motion",
-                                 "Pictures in between the game's own 30 a second in its 3D, drawn by the game itself with the "
-                                 "camera part of the way, so that walking, turning and the camera's swings go smoothly: 60 a "
-                                 "second, or 120 for a screen of 120 Hz or more. What moves by itself still moves at the game's "
-                                 "own rate, and the game itself runs as ever. The newest picture is shown a frame (1/60 s) later. "
-                                 "Each picture in between is the game's frames run again, which takes the computer time: 120 "
-                                 "needs a fast one. Where the screen's rate is that many, the pictures keep time with the "
-                                 "screen. Needs high resolution; not with run-ahead; the menu on the picture stops it while it "
-                                 "shows.",
+                                 game.betweenRunsAbout
+                                     ? game.betweenRunsAbout
+                                     : "Pictures in between the game's own 30 a second in its 3D, drawn by the game itself with the "
+                                       "camera part of the way, so that walking, turning and the camera's swings go smoothly: 60 a "
+                                       "second, or 120 for a screen of 120 Hz or more. What moves by itself still moves at the game's "
+                                       "own rate, and the game itself runs as ever. The newest picture is shown a frame (1/60 s) later. "
+                                       "Each picture in between is the game's frames run again, which takes the computer time: 120 "
+                                       "needs a fast one. Where the screen's rate is that many, the pictures keep time with the "
+                                       "screen. Needs high resolution; not with run-ahead; the menu on the picture stops it while it "
+                                       "shows.",
                                  0, {"Off", "60 a second", "120 a second"}});
     }
     // (fps_counter: port/frontend_sdl.cpp counts, port/hud.h SetHudCounter draws)
     game.features.push_back({"fps_counter", "Display", "FPS counter",
-                             "Rates over the last second in the picture's top left corner. FPS (amber): pictures sent to "
-                             "the screen. GAME (green): the Saturn's frames run, 60 at full speed. NEW (blue, with the GPU "
-                             "renderer): how many of the pictures sent were new ones of the sprites and polygons, the "
-                             "game's own and smooth motion's in-between ones (a game that draws 30 a second: 30 without "
-                             "smooth motion, 60 or 120 with it while the camera moves). What the scroll screens alone "
-                             "change (a film, say) is not counted as new.",
+                             PalGame() ? "Rates over the last second in the picture's top left corner. FPS (amber): pictures sent "
+                                         "to the screen. GAME (green): the Saturn's frames run, 50 at full speed (a PAL Saturn). "
+                                         "NEW (blue, with the GPU renderer): how many of the pictures sent were new ones of the "
+                                         "sprites and polygons, the game's own and smooth motion's in-between ones (a game that "
+                                         "draws 25 a second: 25 without smooth motion, 60 or 120 with it while something moves). "
+                                         "What the scroll screens alone change (a film, say) is not counted as new."
+                                       : "Rates over the last second in the picture's top left corner. FPS (amber): pictures sent to "
+                                         "the screen. GAME (green): the Saturn's frames run, 60 at full speed. NEW (blue, with the GPU "
+                                         "renderer): how many of the pictures sent were new ones of the sprites and polygons, the "
+                                         "game's own and smooth motion's in-between ones (a game that draws 30 a second: 30 without "
+                                         "smooth motion, 60 or 120 with it while the camera moves). What the scroll screens alone "
+                                         "change (a film, say) is not counted as new.",
                              0, {"Off", "On"}});
     // (display_shader: Port::ShaderPreset, shading.h; the presets are in shaders/ beside the program, kShaderPresets,
     // made with librashader by tools/librashader.sh)
@@ -212,17 +295,15 @@ static void RegisterPortFeatures() {
     if (game.rumble) {
         game.features.push_back({"rumble", "Controls", "Rumble", game.rumble, 0, {"On", "Off"}});
     }
-    // (control_pad: machine.h's readAnalog, Port::AnalogPad; for a game that reads the 3D Control Pad. Its first choice,
-    // Automatic, is the pad a Saturn player with a gamepad would have plugged in)
+    // (analog_pad: frontend_sdl.cpp, Port::stick; Automatic unless chosen otherwise, as rumble is on: its first
+    // choice, 0, is Automatic. The game's words say what it does with the stick, the port's what each choice gives it)
     if (game.analogPad) {
-        static const std::string padText =
-            std::string("The pad plugged into the Saturn. Automatic: the 3D Control Pad, its mode switch set by what you "
-                        "last used: the left stick puts it in analog mode, the D-pad or the keyboard in digital. Saturn pad: "
-                        "the Saturn's own control pad; the left stick works as its D-pad. 3D Control Pad: always in analog "
-                        "mode, its stick and triggers the gamepad's. ") +
-            game.analogPad + " Recordings play with the control pad.";
-        game.features.push_back({"control_pad", "Controls", "Control pad", padText.c_str(), 0,
-                                 {"Automatic", "Saturn pad", "3D Control Pad"}});
+        static std::string analogText;
+        analogText = std::string(game.analogPad) +
+                     " Automatic: the 3D Control Pad while the stick is in use, and the Saturn's pad again once the d-pad or a "
+                     "key for a direction is pressed. Saturn pad: the stick is the d-pad. 3D Control Pad: always the 3D "
+                     "Control Pad in its analog mode; the d-pad and the keys for the directions push its stick all the way.";
+        game.features.push_back({"analog_pad", "Controls", "Controller", analogText.c_str(), 0, {"Automatic", "Saturn pad", "3D Control Pad"}});
     }
     // (touch_controls: touch.h; the on-screen pad of a phone or a touch screen)
     game.features.push_back({"touch_controls", "Controls", "Touch controls",
@@ -323,9 +404,39 @@ static bool ReadFile(const std::string &path, std::vector<uint8_t> &out) {
 uint32_t Port::SmoothPerFrame() const {
     const int value = std::max(satrecomp::FeatureValue("smooth_motion"), 0);
     if (satrecomp::TheGame().betweenRuns) {
+        if (SmoothTicksPerFrame() > 0) {
+            return 0; // (at the rate's ticks instead)
+        }
         return satrecomp::FeatureValue("run_ahead") > 0 ? 0 : static_cast<uint32_t>(std::max(value - 1, 0)); // (BetweenRunsBefore)
     }
     return static_cast<uint32_t>(value);
+}
+
+double Port::SmoothTicksPerFrame() const {
+    const int value = satrecomp::FeatureValue("smooth_motion");
+    if (!satrecomp::TheGame().betweenRuns || value <= 0 || satrecomp::FeatureValue("run_ahead") > 0) {
+        return 0;
+    }
+    int columns = 0;
+    double rate = 0;
+    ScreenMode(columns, rate, false);
+    if (rate <= 0) {
+        return 0;
+    }
+    // (60 a second for the first choice, 120 for the second; within a hundredth of a whole number a frame, as an
+    // NTSC Saturn's 59.83 frames a second are, that many pictures a frame)
+    const double perFrame = 60.0 * value / rate;
+    return std::fabs(perFrame - std::round(perFrame)) < perFrame / 100 ? 0 : perFrame;
+}
+
+// (the first of the rate's ticks at or after the start of a frame run: tick n comes n / perFrame frames in)
+static uint64_t FirstTick(uint64_t run, double perFrame) {
+    return static_cast<uint64_t>(std::ceil(static_cast<double>(run) * perFrame - 1e-6));
+}
+
+uint32_t Port::SmoothTicks(uint64_t run) const {
+    const double perFrame = SmoothTicksPerFrame();
+    return perFrame > 0 ? static_cast<uint32_t>(FirstTick(run + 1, perFrame) - FirstTick(run, perFrame)) : 0;
 }
 
 void Port::SetWideSplitsOn() {
@@ -337,25 +448,6 @@ void Port::SetWideSplitsOn() {
         videoRenderer->SetWideViewClip(static_cast<uint32_t>(std::max(satrecomp::TheGame().wideViewClip, 0)));
         videoRenderer->SetBetween(gpu && !satrecomp::TheGame().betweenRuns ? SmoothPerFrame() : 0);
     }
-}
-
-bool Port::AnalogPad(int player) const {
-    // (tests: SATRECOMP_3D_PAD=XX,YY[,RR,LL], hex: player 1 has a 3D Control Pad, its stick and triggers held there all
-    // along, a recording or not)
-    static const char *const test = getenv("SATRECOMP_3D_PAD");
-    if (test && satrecomp::TheGame().analogPad) {
-        if ((player & 1) == 0) {
-            unsigned x = 0x80, y = 0x80, r = 0, l = 0;
-            sscanf(test, "%x,%x,%x,%x", &x, &y, &r, &l);
-            const_cast<Port *>(this)->analog[0] = (x & 0xFF) | (y & 0xFF) << 8 | (r & 0xFF) << 16 | (l & 0xFF) << 24;
-        }
-        return (player & 1) == 0;
-    }
-    if (!satrecomp::TheGame().analogPad || !opt.moviePlay.empty() || !opt.movieRecord.empty() || opt.autoSeed) {
-        return false;
-    }
-    const int choice = satrecomp::FeatureValue("control_pad");
-    return choice == 2 || (choice == 0 && analogMode[player & 1].load());
 }
 
 DiscFiles &Port::CurrentDisc() {
@@ -450,7 +542,12 @@ void Port::FollowWantedDisc() {
 
 bool Port::OpenDiscFiles() {
     discs.clear();
-    for (const std::string &path : opt.discPaths) {
+    std::vector<std::string> paths = opt.discPaths;
+    paths.insert(paths.end(), opt.otherDiscPaths.begin(), opt.otherDiscPaths.end()); // (--other-disc: the same, after them)
+    for (const std::string &path : paths) {
+        if (path.empty()) {
+            continue;
+        }
         auto disc = std::make_unique<DiscFiles>();
         if (!disc->Open(path)) {
             fprintf(stderr, "Cannot read '%s' as a Saturn disc image%s\n", path.c_str(), discs.empty() ? "" : "; going on without it");
@@ -484,6 +581,7 @@ bool Port::OpenDiscFiles() {
                                  return given;
                              },
                              [this](int number) { return ChangeDiscTo(number); }});
+    satrecomp::SetDiscAsker([this](int number) { discAsked = number; });
     // (the menu's Change disc page: the disc in the drive first, then the others in their numbers' order)
     menu.discs = [this] {
         std::vector<std::pair<int, std::string>> list;
@@ -815,13 +913,19 @@ namespace {
         bool latched = false, running = false;
         uint16_t pads[2] = {};
         uint16_t framePads[8][2] = {};
-        // (where the frames that made the last picture drawn started, in a machine, a renderer and a slot of the
-        // dispatcher's, and its frame; where the frame being run started, for the next)
+        // (where the frames that make the next picture are run again from, in a machine, a renderer and a slot of the
+        // dispatcher's, and that frame (`from`: the frame the last picture was drawn in, or Game::betweenRunsLater
+        // after it, `keepAt` till then); where the frame being run started, for the next; the frame the last picture
+        // was drawn in)
         std::vector<uint8_t> state, next;
         std::optional<satrecomp::video::Renderer> renderer, nextRenderer;
         int slot = 1, nextSlot = 3;
-        uint64_t frame = 0, loads = 0, drawings = 0;
+        uint64_t frame = 0, from = 0, keepAt = UINT64_MAX, loads = 0, drawings = 0;
         bool held = false;
+        // (BetweenRunsNow: runs still to be made for the picture drawn in the frame before `pendingFrame`, and
+        // whether the game wanted them)
+        bool pending = false, wanted = false;
+        uint64_t pendingFrame = 0;
     } g_between;
     constexpr int kNowSlot = 2;
     constexpr uint64_t kBetweenFramesMost = 4; // (a picture made over more frames than these gets none in between)
@@ -839,6 +943,10 @@ bool Port::Init() {
     satrecomp::RegisterGame(); // (the game's own sources: lifted routines, features, widescreen layout)
     RegisterPortFeatures();
     menu.settingsPath = opt.settingsPath;
+    if (!WidescreenOffered() && opt.aspect > 1.34f) {
+        fprintf(stderr, "widescreen: not for this game (its scenes are as wide as the hardware's picture): 4:3\n");
+        opt.aspect = 4.0f / 3.0f;
+    }
     // (widescreen as the launcher said, by --widescreen, whatever settings.ini has: launcher.ini keeps it)
     satrecomp::LoadFeatures(opt.settingsPath, opt.features + (opt.zoom ? ",zoom" : "") + (opt.aspect > 1.34f ? ",widescreen" : ",-widescreen"));
 
@@ -851,7 +959,7 @@ bool Port::Init() {
     OpenSoundtrack();
     satrecomp::SetDiscSectorReader([this](uint32_t frameAddress, uint8_t *out) { return CurrentDisc().ReadDataSector(frameAddress, out); });
     satrecomp::SetPadReader([this](int player) {
-        return static_cast<uint16_t>((g_between.latched ? g_between.pads[player & 1] : pad[player & 1].load()) & 0xFFF8);
+        return static_cast<uint16_t>((g_between.latched ? g_between.pads[player & 1] : pad[player & 1].load()) & 0xFFF9);
     });
     {
         // (what the CD drive's table of contents says)
@@ -867,17 +975,17 @@ bool Port::Init() {
         }
         sat.SetDiscs(std::move(tables));
     }
-    sat.readPad = [this](int player) { return static_cast<uint16_t>(pad[player & 1].load() & 0xFFF8); };
-    sat.readAnalog = [this](int player, uint8_t axes[4]) {
-        if (!AnalogPad(player)) {
-            return false;
-        }
-        const uint32_t now = analog[player & 1].load();
-        for (int i = 0; i < 4; i++) {
-            axes[i] = static_cast<uint8_t>(now >> (8 * i));
-        }
-        return true;
+    sat.readPad = [this](int player) { return static_cast<uint16_t>(pad[player & 1].load() & 0xFFF9); }; // (kPadAbsent too)
+    sat.readAnalog = [this](int player, uint32_t &axes) {
+        const uint64_t value = stick[player & 1].load();
+        axes = static_cast<uint32_t>(value);
+        return satrecomp::TheGame().analogPad != nullptr && (value & kStickOn) != 0;
     };
+#ifdef GAME_VIDEO
+    // (a PAL game: game.cfg's video = pal)
+    sat.SetPal(std::string(GAME_VIDEO) == "pal");
+    satrecomp::SetPal(sat.Pal());
+#endif
 
     // The native BIOS starts the disc (runtime/hle_bios.h)
     if (!opt.biosPath.empty()) {
@@ -1081,6 +1189,10 @@ void Port::RunFrame() {
             pad[0] = it->second.first;
             pad[1] = it->second.second;
         }
+        if (auto at = playMovie.sticks.find(frame); at != playMovie.sticks.end()) {
+            stick[0] = at->second.first;
+            stick[1] = at->second.second;
+        }
     }
     if (opt.autoSeed && frame >= opt.autoFrom) {
         // Exploration: random input that changes a few times a second, with Start tapped now and then so the
@@ -1118,8 +1230,15 @@ void Port::RunFrame() {
     }
     if (!opt.movieRecord.empty()) {
         uint16_t now[2] = {pad[0].load(), pad[1].load()};
-        if (frame == 0 || now[0] != lastRec[0] || now[1] != lastRec[1]) {
+        const uint64_t sticks[2] = {stick[0].load(), stick[1].load()};
+        if (frame == 0 || now[0] != lastRec[0] || now[1] != lastRec[1] || sticks[0] != lastStick[0] || sticks[1] != lastStick[1]) {
             recMovie.changes[frame] = {now[0], now[1]};
+            // (the sticks on every line once one has been used: the lines before it get theirs when saved)
+            if ((sticks[0] | sticks[1]) != 0 || !recMovie.sticks.empty()) {
+                recMovie.sticks[frame] = {sticks[0], sticks[1]};
+            }
+            lastStick[0] = sticks[0];
+            lastStick[1] = sticks[1];
             lastRec[0] = now[0];
             lastRec[1] = now[1];
         }
@@ -1199,6 +1318,9 @@ void Port::RunFrame() {
     if (gpu && satrecomp::FeatureOn("widescreen") != wideShown) {
         ApplyWidescreen(!wideShown);
     }
+    if (gpu) {
+        gpu->SetMeshBlend(satrecomp::FeatureOn("mesh_transparency"));
+    }
 #ifdef SATRECOMP_OWN_MACHINE
     if (frame == 0 && powerOn.empty()) {
         SaveStateData(powerOn);
@@ -1216,6 +1338,7 @@ void Port::RunFrame() {
     }
 #ifdef SATRECOMP_OWN_MACHINE
     BetweenRunsAfter();
+    DiscAsked();
 #endif
     UpdateZoom();
     UpdateHud();
@@ -1345,11 +1468,19 @@ void Port::ScreenMode(int &columns, double &rate, bool progressive) const {
     const uint32_t width = videoRenderer ? videoRenderer->PictureWidth() : 320;
     columns = static_cast<int>(width > 352 ? width / 2 : width);
 #ifdef SATRECOMP_OWN_MACHINE
-    rate = saturn->LineRate() / (progressive ? 263.0 : saturn->FrameLines());
+    rate = saturn->LineRate() / (progressive ? saturn->ProgressiveLines() : saturn->FrameLines());
 #else
     // (the reference build: the line rate of the dot clock the picture's columns go with; frames of 263 lines)
     (void)progressive;
     rate = columns == 352 ? 28636364.0 / 1820 / 263 : 26846591.0 / 1708 / 263;
+#endif
+}
+
+bool Port::Pal() const {
+#ifdef SATRECOMP_OWN_MACHINE
+    return saturn && saturn->Pal();
+#else
+    return false;
 #endif
 }
 
@@ -1458,17 +1589,23 @@ void Port::RunAhead() {
 }
 
 void Port::BetweenRunsBefore() {
+    BetweenRunsNow(); // (those of the frame before, if the frontend left them)
     auto &game = satrecomp::TheGame();
     const int pictures = game.betweenRuns && gpu && videoRenderer ? satrecomp::FeatureValue("smooth_motion") : 0; // (a frame)
     // (nor while going on a frame at a time or at another speed, where none would be shown)
     const bool on = pictures > 0 && satrecomp::FeatureValue("run_ahead") <= 0 && !stepping && menu.FullSpeed();
     if (gpu) {
-        gpu->SetGameDrawn(on, on ? static_cast<uint32_t>(pictures - 1) : 0);
+        // (at a rate's ticks: as many in-between pictures a frame as there can be ticks in it, and no picture of
+        // the frame's own between them, SmoothTicksPerFrame)
+        const double ticks = on ? SmoothTicksPerFrame() : 0;
+        gpu->SetGameDrawn(on, on ? (ticks > 0 ? static_cast<uint32_t>(std::ceil(ticks)) : static_cast<uint32_t>(pictures - 1)) : 0, ticks > 0);
+        gpu->SetBetweenFloor(on && game.betweenFloor);
     }
     satrecomp::SetFrameNumber(frame);
     g_between.latched = on;
     if (!on) {
         g_between.held = false;
+        g_between.keepAt = UINT64_MAX;
         g_between.renderer.reset();
         g_between.nextRenderer.reset();
         g_between.state = {};
@@ -1488,6 +1625,16 @@ void Port::BetweenRunsBefore() {
     g_between.nextRenderer = *videoRenderer;
     satrecomp::KeepDispatcher(g_between.nextSlot);
     g_between.drawings = saturn->Vdp1Drawings();
+    // (Game::betweenRunsLater: the frames that make the next picture are run again from this one)
+    if (frame == g_between.keepAt) {
+        std::swap(g_between.state, g_between.next);
+        std::swap(g_between.renderer, g_between.nextRenderer);
+        std::swap(g_between.slot, g_between.nextSlot);
+        g_between.from = frame;
+        g_between.keepAt = UINT64_MAX;
+        g_between.loads = satrecomp::StateLoads();
+        g_between.held = true;
+    }
 }
 
 void Port::BetweenRunsAfter() {
@@ -1497,17 +1644,56 @@ void Port::BetweenRunsAfter() {
     if (saturn->Vdp1Drawings() == g_between.drawings) {
         return; // (no new picture)
     }
-    // The VDP1 drew a new picture in this frame, made in the frames since the one before was drawn: they are run
-    // again for each picture wanted between the two, and what the VDP1 draws is given to the GPU (before the swap
-    // that shows the new picture). They are shown while it is on display, as many a frame as `pictures` for as
-    // many frames as made it, its own the last.
+    // (asked of every new picture as its frame ends, so the game can tell which camera is whose)
+    g_between.wanted = satrecomp::TheGame().betweenRuns();
+    g_between.pending = true;
+    g_between.pendingFrame = frame;
+    if (!betweenRunsLater) {
+        BetweenRunsNow();
+    }
+}
+
+void Port::BetweenRunsNow() {
+    if (!g_between.pending) {
+        return;
+    }
+    g_between.pending = false;
+    // The VDP1 drew a new picture in the frame just run, made in the frames since the one before was drawn: they
+    // are run again for each picture wanted between the two, and what the VDP1 draws is given to the GPU (before
+    // the swap that shows the new picture). They are shown while it is on display, as many a frame as `pictures`
+    // for as many frames as made it, its own the last. (None if a state was loaded since.)
+    // At a rate's ticks instead (SmoothTicksPerFrame), the new picture is on display for as many frames as made
+    // it, from the swap that shows it (in the next frame, or later: Gpu::DrawnSwapDelay, as the last time): a
+    // picture for each tick in them, the game's moment as far from the picture before to the new one as the
+    // tick is into those frames (0 at their start). So each tick shows the game's moment a
+    // set time before it, the frames that made a picture later, and the moments go evenly with the ticks
+    // whatever their rate is to the frames'. The new picture's own is not shown while those are.
     auto &game = satrecomp::TheGame();
-    const uint64_t drawnIn = frame - 1, first = g_between.frame, frames = drawnIn - first;
+    const uint64_t drawnIn = frame - 1, first = g_between.from, frames = drawnIn - g_between.frame;
     const uint64_t pictures = static_cast<uint64_t>(std::max(satrecomp::FeatureValue("smooth_motion"), 1));
+    const double ticks = SmoothTicksPerFrame();
     std::vector<satrecomp::video::Drawing> drawings;
-    const bool wanted = game.betweenRuns(); // (asked of every new picture, so the game can tell which camera is whose)
-    if (g_between.held && frames >= 1 && frames <= kBetweenFramesMost && g_between.loads == satrecomp::StateLoads() && wanted) {
+    std::vector<uint32_t> perFrame; // (at the ticks: how many of the drawings each of those frames shows)
+    const bool wanted = g_between.wanted && frame == g_between.pendingFrame;
+    if (g_between.held && frames >= 1 && frames <= kBetweenFramesMost && first <= drawnIn && g_between.loads == satrecomp::StateLoads() &&
+        wanted) {
         const uint64_t shown = frames * pictures;
+        const auto began = std::chrono::steady_clock::now();
+        std::vector<double> fractions;
+        if (ticks > 0) {
+            const uint64_t shownFrom = drawnIn + (gpu ? gpu->DrawnSwapDelay() : 1);
+            for (uint64_t run = shownFrom; run < shownFrom + frames; run++) {
+                perFrame.push_back(SmoothTicks(run));
+            }
+            for (uint64_t tick = FirstTick(shownFrom, ticks); tick < FirstTick(shownFrom + frames, ticks); tick++) {
+                const double at = static_cast<double>(tick) / ticks - static_cast<double>(shownFrom);
+                fractions.push_back(std::clamp(at / static_cast<double>(frames), 0.0, 1.0));
+            }
+        } else {
+            for (uint64_t n = 1; n < shown; n++) {
+                fractions.push_back(static_cast<double>(n) / static_cast<double>(shown));
+            }
+        }
         // (what the runs change, as for run-ahead: put back after them)
         static std::vector<uint8_t> now;
         now.clear();
@@ -1521,7 +1707,7 @@ void Port::BetweenRunsAfter() {
         const uint16_t pads[2] = {g_between.pads[0], g_between.pads[1]};
         satrecomp::SetRunningAhead(true); // (no sound comes out of them, nor anything else that happens once)
         g_between.running = true;
-        for (uint64_t n = 1; n < shown && drawings.size() < kBetweenMost; n++) {
+        for (size_t n = 0; n < fractions.size() && drawings.size() < kBetweenMost; n++) {
             {
                 satrecomp::Archive ar(g_between.state, false);
                 StateOf(*this, ar);
@@ -1529,7 +1715,7 @@ void Port::BetweenRunsAfter() {
             *videoRenderer = *g_between.renderer;
             videoRenderer->SetDrawingOnly(true); // (the VDP1's drawing is all that is wanted of these frames)
             satrecomp::PutDispatcherBack(g_between.slot);
-            satrecomp::SetBetweenFraction(static_cast<double>(n) / static_cast<double>(shown));
+            satrecomp::SetBetweenFraction(fractions[n]);
             for (uint64_t f = first; f <= drawnIn; f++) {
                 g_between.pads[0] = g_between.framePads[f % 8][0];
                 g_between.pads[1] = g_between.framePads[f % 8][1];
@@ -1548,6 +1734,7 @@ void Port::BetweenRunsAfter() {
             if (!videoRenderer->TakeDrawing(drawing)) {
                 break;
             }
+            drawing.fraction = static_cast<float>(fractions[n]); // (how far it is from the picture before: the floor's, Game::betweenFloor)
             drawings.push_back(std::move(drawing));
         }
         satrecomp::SetBetweenFraction(-1);
@@ -1562,15 +1749,36 @@ void Port::BetweenRunsAfter() {
         g_between.running = false;
         g_between.pads[0] = pads[0];
         g_between.pads[1] = pads[1];
+        // (with SATRECOMP_SPEED_LOG, as the frontend's speed: how long a picture's runs took, every 300 pictures)
+        static const bool speedLog = getenv("SATRECOMP_SPEED_LOG") != nullptr;
+        if (speedLog) {
+            static uint64_t took = 0, longest = 0, runs = 0, counted = 0;
+            const uint64_t these = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - began).count());
+            took += these;
+            longest = std::max(longest, these);
+            runs += drawings.size();
+            if (++counted == 300) {
+                fprintf(stderr, "in-between runs: %.2f ms a picture (%.2f runs), the longest %.2f ms\n", static_cast<double>(took) / 300e6,
+                        static_cast<double>(runs) / 300.0, static_cast<double>(longest) / 1e6);
+                took = longest = runs = counted = 0;
+            }
+        }
     }
     if (gpu) {
-        gpu->SetDrawings(std::move(drawings));
+        gpu->SetDrawings(std::move(drawings), std::move(perFrame));
     }
-    // (the next picture's frames start where this frame did)
+    // (the next picture's frames start where this frame did, or Game::betweenRunsLater frames after it:
+    // BetweenRunsBefore)
+    g_between.frame = drawnIn;
+    if (game.betweenRunsLater > 0) {
+        g_between.held = false;
+        g_between.keepAt = drawnIn + game.betweenRunsLater;
+        return;
+    }
     std::swap(g_between.state, g_between.next);
     std::swap(g_between.renderer, g_between.nextRenderer);
     std::swap(g_between.slot, g_between.nextSlot);
-    g_between.frame = drawnIn;
+    g_between.from = drawnIn;
     g_between.loads = satrecomp::StateLoads();
     g_between.held = true;
 }
@@ -1624,6 +1832,44 @@ bool Port::ResetGame(std::string &error) {
         saturn->PutDiscIn(inDrive);
     }
     return true;
+}
+void Port::DiscAsked() {
+    if (!discAsked) {
+        return;
+    }
+    const int number = discAsked;
+    discAsked = 0;
+    const int index = DiscIndex(number);
+    if (index < 0) {
+        if (number != discMissing) {
+            discMissing = number;
+            fprintf(stderr, "satrecomp: the game asks for %s, which it was not given\n", DiscName(number).c_str());
+            noteAsked = "The game asks for " + DiscName(number) + ", which it was not given: quit, and start it with that disc too.";
+        }
+        return;
+    }
+    // (that disc in, at once, and the console started from it as at power on, as a player changes the disc and resets;
+    // the save memory stays as it is, and Reset game starts this disc from now on)
+    fprintf(stderr, "satrecomp: the game asked for %s: it is in, and the console starts again\n", DiscName(number).c_str());
+    noteAsked = DiscName(number);
+    for (char &ch : noteAsked) {
+        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    }
+    saturn->PutDiscIn(static_cast<uint8_t>(index));
+    DiscFiles &disc = CurrentDisc();
+    satrecomp::hle::BootImage image;
+    image.ip = disc.SystemArea();
+    image.firstReadAddress = static_cast<uint32_t>((image.ip[0xF0] << 24) | (image.ip[0xF1] << 16) | (image.ip[0xF2] << 8) | image.ip[0xF3]);
+    if (!disc.ReadFirstFile(image.firstRead)) {
+        noteAsked = "The disc in the drive cannot be read.";
+        return;
+    }
+    satrecomp::music::Stop();
+    satrecomp::hle::Install(*saturn, std::move(image));
+    saturn->Reset(true);
+    satrecomp::StateLoaded(); // (what the dispatcher keeps of where the CPUs were, and the code it has checked)
+    powerOn.clear();
+    SaveStateData(powerOn);
 }
 bool Port::GoToResetPoint(std::string &error) {
     if (resetPoint.empty()) {
@@ -1703,6 +1949,7 @@ bool Port::LoadStateData(const std::vector<uint8_t> &stored, std::string &error)
     satrecomp::CountStateLoad();
     return true;
 }
+
 #else
 void Port::RunAhead() {}
 void Port::ApplyWidescreen(bool on) {
@@ -1733,6 +1980,7 @@ bool Port::ResetGame(std::string &error) {
     error = "The reference build has no save states.";
     return false;
 }
+void Port::DiscAsked() {}
 #endif
 
 void Port::UpdateHud() {
@@ -2036,6 +2284,8 @@ static void Usage(const char *argv0) {
             "  --bios BIOS.bin        start through a Saturn BIOS image instead of the native BIOS\n"
             "  --disc GAME.cue        (again) another disc of a game of several: changed to when the game asks for it\n"
             "  --extra-disc GAME.cue  another disc of the game: files not on --disc are read from it\n"
+            "  --other-disc GAME.cue  a game on several discs: another of them, put in when the game asks for it or from\n"
+            "                         the menu (Change disc); any number of times\n"
             "  --soundtrack DIR       a custom soundtrack's folder (its songs.txt names the files; port/soundtrack.h)\n"
             "  --list-songs           the songs a custom soundtrack's files are named for: name, track, what it is\n"
             "  --backup PATH          internal backup memory image (saves)\n"
@@ -2118,6 +2368,8 @@ int main(int argc, char **argv) {
             o.discPath = o.discPaths.front();
         } else if (a == "--extra-disc") {
             o.extraDiscPath = next();
+        } else if (a == "--other-disc") {
+            o.otherDiscPaths.push_back(next());
         } else if (a == "--soundtrack") {
             o.soundtrack = next();
         } else if (a == "--list-songs") {

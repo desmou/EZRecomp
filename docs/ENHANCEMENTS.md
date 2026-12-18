@@ -27,10 +27,12 @@ States: Not started, Under way, Done, Stopped (with the reason, and the question
   for) goes in `games/enemyzero/src/enemyzero.h`; the code in `games/enemyzero/src/`, one file per feature,
   registered from `game.cpp`. A routine of the game is changed or watched by a lift (`lift.h`: its address,
   size and hash, so that a disc that is not this one leaves it alone).
-- **The toolkit** is changed only in its own clone (beside this repository, branch `ez`), committed there, and
-  copied in with `satrecomp/tools/sync-toolkit.sh`: never in `satrecomp/` here. Each such change is listed in
-  `THIRD_PARTY_NOTICES.md`. Before a change to shared code is kept, Mega Man 8 Recomp and Shining the Holy Ark
-  Recomp are built against the clone and their checks run on their recordings.
+- **The toolkit** is changed only in its own clone, committed there, and copied in with
+  `satrecomp/tools/sync-toolkit.sh`: never in `satrecomp/` here. Each such change is listed in
+  `THIRD_PARTY_NOTICES.md`. Since 2026-12-18 the copy is branch `recomps` of desmou/satrecomp, the one the
+  Saturn ports share (cloned beside the ports, in `Recomps\satrecomp`); until then it was branch `ez`. Before
+  a change to shared code is kept, the other Saturn ports are built against the clone and their checks run
+  on their recordings.
 - **Tests** run with no window and no sound (`--headless`, `SDL_AUDIODRIVER=dummy`,
   `SATRECOMP_WINDOW_HIDDEN=1`), from the recordings in `games/enemyzero/movies/` or save states made from them,
   and are judged by what they print and by pictures (`--shot-every N:PREFIX`, contact sheets).
@@ -540,19 +542,29 @@ For the maintainer, gathered from the steps above, each with its recommendation.
    (Off, 60, 120; the menu, the launcher's Options page and RecompLauncher's `smooth`; off by default), keep
    it behind `EZ_SMOOTH_MOTION=1` until the ship's corridors have been seen, or leave it out? Recommended:
    the first.
-2. **Deep Fear's toolkit branch has both features too.** While `ez` was being made, `df` gained its own game
-   on several discs (`f99a0a2`: `--other-disc`, `AskForDisc`, the console started again from the new disc)
-   and its own 3D Control Pad (`6ff8856`). `ez`'s are `--disc` given once for each disc, `Game::wantedDisc`
-   with the tray opened and closed as the game waits for it, and `Game::analogPad` with the Control pad
-   setting. Upstream should get one of each. Recommended: decide when the first of the two goes upstream, by
-   which fits both games; `wantedDisc` and `AskForDisc` are the same idea seen from the two sides, and either
-   can carry the other game, checked on both games' recordings. Nothing was changed on `df`.
-3. **Vampire Hunter and Deep Fear could not be checked against `ez`.** Both have recordings now, but
-   neither builds against the clone: Vampire Hunter's sources use `Game::secondPortEmpty` and `twinStick`,
-   and Deep Fear needs its branch's PAL machine and `--other-disc`. Those toolkit commits (`4276edb`,
-   `2923fba`) are not in `ez`'s history. So every toolkit change here was checked on Mega Man 8 Recomp and
-   Shining the Holy Ark Recomp only. Recommended: check all four on one toolkit when the branches meet
-   upstream. Nothing was changed on their branches.
+2. **Deep Fear's toolkit branch has both features too.** (Settled 2026-12-18: see the end of this list.) While
+   `ez` was being made, `df` gained its own game on several discs (`f99a0a2`: `--other-disc`, `AskForDisc`, the
+   console started again from the new disc) and its own 3D Control Pad (`6ff8856`). `ez`'s are `--disc` given
+   once for each disc, `Game::wantedDisc` with the tray opened and closed as the game waits for it, and
+   `Game::analogPad` with the Control pad setting. Upstream should get one of each. Recommended: decide when the
+   first of the two goes upstream, by which fits both games; `wantedDisc` and `AskForDisc` are the same idea
+   seen from the two sides, and either can carry the other game, checked on both games' recordings. Nothing was
+   changed on `df`.
+3. **Virtual On: Cyber Troopers and Deep Fear could not be checked against `ez`.** (Settled 2026-12-18: see the
+   end of this list.) Both have recordings now, but neither builds against the clone: Virtual On's sources use
+   `Game::secondPortEmpty` and `twinStick`, and Deep Fear needs its branch's PAL machine and `--other-disc`.
+   Those toolkit commits (`4276edb`, `2923fba`) are not in `ez`'s history. So every toolkit change here was
+   checked on Mega Man 8 Recomp and Shining the Holy Ark Recomp only. Recommended: check all four on one toolkit
+   when the branches meet upstream. Nothing was changed on their branches.
 4. **The training's map in widescreen** stays where 4:3 has it, inside the wide view
    ([WIDESCREEN.md](WIDESCREEN.md)). Moving it to the edge needs a toolkit change (moving chosen VDP1 sprites
    in widescreen). Recommended: not for now; it is only in the training.
+5. **Settled 2026-12-18: one toolkit for the Saturn ports.** Questions 2 and 3 are answered by branch
+   `recomps` of desmou/satrecomp: `stha` with all of `df`, `voct` and `ez`, one CD drive and one way of
+   changing discs (this game's tray and `Game::wantedDisc`, Deep Fear's `AskForDisc` on top of them, and
+   `--other-disc` kept), Deep Fear's 3D Control Pad (this game keeps its own Control pad setting). Each port's
+   recordings were run on it and on its own branch: Deep Fear and this game give the same state at every
+   frame; Mega Man 8, Shining the Holy Ark and Virtual On differ from frame 110 by one word in the BIOS's
+   table (its CD player's address, 0x0600026C, where they had none), which none of them calls. This game's
+   copy is `recomps` from then on; its 3 recordings pass and match v0.1.1's, its features and options are
+   v0.1.1's, and a save state made with v0.1.1 loads and runs the same.

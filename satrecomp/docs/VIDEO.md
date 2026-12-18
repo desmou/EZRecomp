@@ -54,7 +54,8 @@ Fighting Vipers, 15,000 frames of menus and fights:
   swaps as events in order.
 - `gpu.{h,cpp}`, `shaders/`: the SDL_GPU backend (Metal now; the shaders are generated as SPIR-V too,
   for Vulkan). `quad.frag` draws a quad's pixels into a target several times the original resolution
-  that holds what the VDP1's framebuffer holds, a 16-bit value per pixel. It finds each pixel's place
+  that holds what the VDP1's framebuffer holds, a 16-bit value per pixel (and in a second channel, with
+  mesh as transparency, a mesh quad's: docs/FEATURES.md, The Display page). It finds each pixel's place
   in the quad by the hardware's own rule (lines from edge A-D to edge B-C: a bilinear stretch) and
   picks the texel the hardware's stepping would (shrinking, stretching, high speed shrink).
   `compose.frag` reads that target as the VDP2 reads the framebuffer and puts it together with the
@@ -204,7 +205,7 @@ lists them: what a game has still to name, if it moves with a background).
 
 A game whose picture is its 3D seen by a camera, made every other frame, can have its in-between pictures drawn
 by itself instead (`Game::betweenRuns`, `runtime/game.h`; the port's `smooth_motion` for it is Off, 60 or 120 a
-second, and nothing above applies: `Frame::between` stays 0). Its 3D moves in perspective, so nothing of a
+second (for a PAL game, game.cfg's `video = pal`, at the rate's ticks: `Port::SmoothTicksPerFrame`), and nothing above applies: `Frame::between` stays 0). Its 3D moves in perspective, so nothing of a
 picture can be moved as a whole; but a picture depends on the camera alone, and the game's drawing is the
 game's. So after a frame in which the VDP1 drew a new picture (`Machine::Vdp1Drawings`), the port runs the
 frames that made it again from a copy of the machine taken before the frame the picture before was drawn in,
@@ -228,7 +229,17 @@ the video memory they read). Then everything is put back as it was, as run-ahead
 - The game says whether to make any (`Game::betweenRuns`, asked once a new picture: not where the camera has
   stood still, and not across a cut). Up to 7 a picture can be made, but each costs the frames that made the
   picture again, about two frames' work, so the port offers 60 and 120 a second.
+- A game that does nothing toward a picture in the frame the picture before is drawn in that a copy of the
+  machine taken after that frame does not hold can have the runs start a frame or more later
+  (`Game::betweenRunsLater`), each run then a frame's work less. Its sources must then find the picture's
+  things without seeing the picture begin, which may have been in a frame not run again.
+- A game whose floor (the VDP2's rotation screen, drawn by the GPU line by line: `FloorLines`) changes with
+  the swap that shows a new picture, and only then, can have it moved too (`Game::betweenFloor`): each
+  in-between picture is composed with the floor's lines that far from the picture before's, where both are
+  drawn by the GPU, and a line that is not is the frame's own (`Gpu::SetBetweenFloor`; `Drawing::fraction`).
 
 Checking: `--shot-every` writes them beside the frames as above. A game can draw every picture with the camera
 part of the way in its own frames (Shining the Holy Ark's `STHA_CAMERA_TEST`); each in-between picture must be
-identical to that run's picture at the same fraction, and each frame's own picture to the run without.
+identical to that run's picture at the same fraction, and each frame's own picture to the run without. With
+`--hash-log` and `SATRECOMP_HASH_NO_PICTURE=1` (the machine without the picture shown) the hashes of a run with
+the feature and without must be the same: the runs again must leave nothing behind.

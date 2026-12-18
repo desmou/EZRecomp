@@ -45,6 +45,11 @@ public:
     void SetScale(uint32_t scale) {
         m_fixedScale = scale;
     }
+    // Mesh as transparency (the Display page): a mesh polygon, which the VDP1 draws on every other pixel, drawn
+    // whole at half strength over what is under it, from the next frame drawn. Off: as the VDP1 draws it.
+    void SetMeshBlend(bool on) {
+        m_meshBlend = on;
+    }
 
     // Does a frame's VDP1 work and makes the picture, in Output()
     void Draw(const Frame &frame);
@@ -129,12 +134,29 @@ public:
     // swap that shows the picture), and the pairs get the erases and swaps the VDP1's do. Once the swap has put
     // that picture on display, the nth picture shown counting from that frame (a frame's in-between pictures
     // before its own) is the nth of them; after the last, the VDP1's own picture.
-    void SetGameDrawn(bool on, uint32_t perFrame) {
+    // `byTicks` (smooth motion at a rate's ticks, Port::SmoothTicksPerFrame): `perFrame` is the most a frame shows,
+    // and how many each frame from the swap on shows (and so has as its in-between pictures, Betweens) is given
+    // with the drawings (`shownPerFrame`); after those frames, or with no drawings, none.
+    void SetGameDrawn(bool on, uint32_t perFrame, bool byTicks = false) {
         m_gameDrawn = on;
         m_drawnPerFrame = on ? std::min(perFrame, kMostBetween) : 0;
+        m_drawnByTicks = on && byTicks;
     }
-    void SetDrawings(std::vector<Drawing> drawings) {
+    void SetDrawings(std::vector<Drawing> drawings, std::vector<uint32_t> shownPerFrame = {}) {
         m_drawings = std::move(drawings);
+        m_drawingsPerFrame = std::move(shownPerFrame);
+    }
+    // How many frames from SetDrawings the swap that shows them came, the last time (1: in the next frame; a game
+    // whose VDP1 changes framebuffers a frame after it has drawn, 2)
+    uint32_t DrawnSwapDelay() const {
+        return m_drawnSwapDelay;
+    }
+    // ... of a game whose rotation screen (its floor) changes with the swap that shows a picture (Game::betweenFloor):
+    // each of them shows the floor as far from the one shown with the picture before as its drawing is
+    // (Drawing::fraction), each line's ends that much of the way from where they were. A line shown in only one of
+    // the two, or drawn in the layer's image, is as the frame has it.
+    void SetBetweenFloor(bool on) {
+        m_betweenFloor = on;
     }
     // One's pixels (RGBA), for tests: the game's picture alone, or once it has been shown, with the readout
     bool ReadBetween(uint32_t index, std::vector<uint32_t> &pixels);
@@ -194,7 +216,8 @@ private:
     uint32_t m_plainWidth = 0, m_plainHeight = 0;
     bool m_hudChanged = false;
     SDL_GPUDevice *m_device = nullptr;
-    SDL_GPUGraphicsPipeline *m_quadPipeline = nullptr, *m_composePipeline = nullptr;
+    SDL_GPUGraphicsPipeline *m_quadPipeline = nullptr, *m_meshPipeline = nullptr, *m_composePipeline = nullptr;
+    bool m_meshBlend = false;
     SDL_GPUSampler *m_nearest = nullptr;
     SDL_GPUTexture *m_sprites[2] = {}; // the VDP1's two framebuffers: [0] on display, [1] drawn to
     SDL_GPUTexture *m_keptSprites[2] = {}; // (run-ahead's copy of them, and the size it is of)
@@ -230,10 +253,23 @@ private:
     // (SetGameDrawn, SetDrawings: the drawings for the next frame; how many of the pairs hold drawings of the
     // picture in the framebuffer drawn to and in the one on display; how many frames that one has been on
     // display, less one)
-    bool m_gameDrawn = false;
+    bool m_gameDrawn = false, m_drawnByTicks = false;
     uint32_t m_drawnPerFrame = 0;
     std::vector<Drawing> m_drawings;
     uint32_t m_drawnBack = 0, m_drawnShown = 0, m_drawnFrames = 0;
+    // (byTicks: how many of the drawings each frame shows, of those to come and those in the pairs drawn to and on
+    // display)
+    std::vector<uint32_t> m_drawingsPerFrame, m_drawnBackPerFrame, m_drawnShownPerFrame;
+    // (DrawnSwapDelay, and the frames the drawings in the pairs drawn to have waited for their swap)
+    uint32_t m_drawnSwapDelay = 1, m_drawnBackAge = 0;
+    // (SetBetweenFloor: the drawings' fractions, in the framebuffers drawn to and on display; the floor's lines of the
+    // frame before, and those shown with the picture before the one on display; for each picture of a frame, the
+    // lines it is drawn with, and the buffer they go up in)
+    bool m_betweenFloor = false;
+    float m_backFraction[kMostBetween] = {}, m_shownFraction[kMostBetween] = {};
+    std::vector<float> m_floorBefore, m_floorFrom;
+    SDL_GPUTexture *m_betweenFloorLines[kMostBetween + 1] = {};
+    SDL_GPUTransferBuffer *m_floorTransfer = nullptr;
     SDL_GPUBuffer *m_vertices = nullptr;
     SDL_GPUTransferBuffer *m_transfer = nullptr, *m_download = nullptr;
     uint32_t m_vertexCapacity = 0, m_transferCapacity = 0, m_downloadCapacity = 0;

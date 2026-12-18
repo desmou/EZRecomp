@@ -18,6 +18,7 @@
 #include "access.h"
 #include "block_native.h"
 #include "hle_bios.h"
+#include "game.h"
 #include "lift.h"
 #include "state.h"
 #include "blocks.h"
@@ -226,6 +227,7 @@ namespace {
     DiscFileReader g_extraDiscFileReader;
     DiscFileLister g_discFileLister;
     DiscSectorReader g_discSectorReader;
+    std::function<void(int)> g_discAsker;
     DiscSectorFilter g_discSectorFilter;
     bool g_inDiscSectorFilter = false;
     PadReader g_padReader;
@@ -1705,6 +1707,15 @@ std::vector<std::string> DiscFileNames(bool extra) {
     return g_discFileLister ? g_discFileLister(extra) : std::vector<std::string>{};
 }
 
+void SetDiscAsker(std::function<void(int number)> asker) {
+    g_discAsker = std::move(asker);
+}
+void AskForDisc(int number) {
+    if (g_discAsker && !RunningAhead()) {
+        g_discAsker(number);
+    }
+}
+
 void SetDiscSectorReader(DiscSectorReader reader) {
     g_discSectorReader = std::move(reader);
 }
@@ -1721,6 +1732,15 @@ bool ReadDiscSector(uint32_t frameAddress, uint8_t *out) {
 }
 void SetDiscSectorFilter(DiscSectorFilter filter) {
     g_discSectorFilter = std::move(filter);
+}
+namespace {
+bool g_pal = false;
+}
+void SetPal(bool pal) {
+    g_pal = pal;
+}
+bool IsPal() {
+    return g_pal;
 }
 void SetPadReader(PadReader reader) {
     g_padReader = std::move(reader);

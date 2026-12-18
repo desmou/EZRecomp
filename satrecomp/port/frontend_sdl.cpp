@@ -23,8 +23,8 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
-#include <cstdlib>
 #include <cmath>
+#include <cstdlib>
 #include <condition_variable>
 #include <deque>
 #include <functional>
@@ -69,8 +69,43 @@ bool WaitForRefresh() {
         return PadInputBound(g_bindings, {button, -1});
     }
 
+    // The keyboard as the Saturn Twin Stick, player 1's (runtime/game.h, Game::twinStick), to match the gamepad's
+    // (ReadTwinStick): the left lever on W A S D, its trigger E (L) and button Q (R); the right lever on I J K L (up
+    // Y, left X, down B, right Z), its trigger U (A) and button O (C); Return Start. Meanwhile player 1's own keys
+    // are not looked at, and these count as bound (so O and P, say, are the game's, not the frame step's)
+    struct TwinKey {
+        SDL_Scancode key;
+        uint16_t bit;
+    };
+    constexpr TwinKey kTwinKeys[] = {
+        {SDL_SCANCODE_W, kPadUp}, {SDL_SCANCODE_S, kPadDown}, {SDL_SCANCODE_A, kPadLeft}, {SDL_SCANCODE_D, kPadRight},
+        {SDL_SCANCODE_E, kPadL},  {SDL_SCANCODE_Q, kPadR},    {SDL_SCANCODE_I, kPadY},    {SDL_SCANCODE_K, kPadB},
+        {SDL_SCANCODE_J, kPadX},  {SDL_SCANCODE_L, kPadZ},    {SDL_SCANCODE_U, kPadA},    {SDL_SCANCODE_O, kPadC},
+        {SDL_SCANCODE_RETURN, kPadStart},
+    };
+    bool TwinKeys() {
+        const satrecomp::Game &game = satrecomp::TheGame();
+        return game.twinStick && game.twinStick(0);
+    }
+    uint16_t ReadTwinKeys(const bool *keys) {
+        uint16_t pad = 0;
+        for (const TwinKey &twin : kTwinKeys) {
+            if (keys[twin.key]) {
+                pad |= twin.bit;
+            }
+        }
+        return pad;
+    }
+
     // Some player has this key bound
     bool KeyBound(SDL_Scancode code) {
+        if (TwinKeys()) {
+            for (const TwinKey &twin : kTwinKeys) {
+                if (twin.key == code) {
+                    return true;
+                }
+            }
+        }
         for (int player = 0; player < kBoundPlayers; player++) {
             for (int action = 0; action < ActionCount(); action++) {
                 if (g_bindings.key[player][action] == code) {
@@ -92,9 +127,7 @@ bool WaitForRefresh() {
         return pad;
     }
 
-    // `stickIsPad`: the left stick works as the D-pad (with a 3D Control Pad plugged in it is that pad's stick instead:
-    // ReadAnalog)
-    uint16_t ReadGamepad(SDL_Gamepad *gp, int player, bool stickIsPad = true) {
+    uint16_t ReadGamepad(SDL_Gamepad *gp, int player) {
         const int kDead = 16000; // how far a stick or a trigger must go to count
         uint16_t pad = 0;
         for (int action = 0; action < ActionCount(); action++) {
@@ -103,9 +136,6 @@ bool WaitForRefresh() {
                 (input.axis >= 0 && SDL_GetGamepadAxis(gp, static_cast<SDL_GamepadAxis>(input.axis)) > kDead)) {
                 pad |= ActionBits(action);
             }
-        }
-        if (!stickIsPad) {
-            return pad;
         }
         const int x = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTX);
         const int y = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTY);
@@ -116,19 +146,93 @@ bool WaitForRefresh() {
         return pad;
     }
 
-    // The 3D Control Pad's stick and triggers from a gamepad's left stick and triggers (Port::analog: X | Y << 8 |
-    // R << 16 | L << 24). The stick rests at 0x80, with a little play round it so that a worn stick keeps still; a
-    // trigger is held all the way down when the button bound to R or L is (`buttons`)
-    uint32_t ReadAnalog(SDL_Gamepad *gp, uint16_t buttons) {
-        auto stickAxis = [&](SDL_GamepadAxis which) {
-            const int at = SDL_GetGamepadAxis(gp, which);
-            return std::abs(at) < 3000 ? 0x80u : static_cast<uint32_t>(std::clamp((at + 32768) >> 8, 0, 255));
+    // The 3D Control Pad's analog mode (Game::analogPad, the Controller feature): the stick and triggers as the
+    // machine takes them (Port::stick), while the left stick is in use. The pad's mode switch, as it were: the stick
+    // pushed past kStickUsed turns the analog mode on, and it stays on until the stick has been let go for kStickRest
+    // ms or the d-pad (or a key for a direction) is pressed, which a game in analog mode leaves aside.
+    struct StickMode {
+        bool on = false;
+        uint64_t lastUsed = 0; // (SDL_GetTicks)
+    };
+    // `always` (the 3D Control Pad chosen, not Automatic): in analog mode whatever is pressed, and with the stick at
+    // rest the d-pad's and the keys' directions (`directions`) push it all the way. `gp` may then be none (keys alone).
+    uint64_t ReadStick(SDL_Gamepad *gp, StickMode &mode, bool digitalDirections, uint16_t pad, bool always = false,
+                       uint16_t directions = 0) {
+        constexpr int kStickUsed = 9000, kStickInner = 4000;
+        constexpr uint64_t kStickRest = 600;
+        int x = gp ? SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTX) : 0, y = gp ? SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTY) : 0;
+        if (always && std::abs(x) <= kStickInner && std::abs(y) <= kStickInner && directions) {
+            x = (directions & kPadLeft) ? -32767 : (directions & kPadRight) ? 32767 : 0;
+            y = (directions & kPadUp) ? -32767 : (directions & kPadDown) ? 32767 : 0;
+        }
+        const uint64_t now = SDL_GetTicks();
+        if (std::abs(x) > kStickUsed || std::abs(y) > kStickUsed) {
+            mode.on = true;
+            mode.lastUsed = now;
+        } else if (mode.on && now - mode.lastUsed > kStickRest) {
+            mode.on = false;
+        }
+        if (digitalDirections) {
+            mode.on = false;
+        }
+        if (always) {
+            mode.on = true;
+        }
+        if (!mode.on) {
+            return 0;
+        }
+        // (the stick from its middle out, with a little left at rest: 0x80 in the middle, 0 and 0xFF at the edges)
+        const float fx = x / 32767.0f, fy = y / 32767.0f;
+        const float length = std::min(1.0f, std::sqrt(fx * fx + fy * fy));
+        const float inner = kStickInner / 32767.0f;
+        const float scale = length <= inner ? 0.0f : (length - inner) / (1.0f - inner) / std::max(length, 1e-6f);
+        // (a stick that is pushed is never exactly in the middle on either axis, as a real pad's is not: a game may
+        // take an axis at 0x80 for a stick at rest, as Deep Fear does)
+        auto axis = [&](float v) {
+            const int at = std::clamp(static_cast<int>(std::lround(128.0f + v * 127.5f)), 0, 255);
+            return static_cast<uint64_t>(at == 0x80 && scale > 0.0f ? 0x81 : at);
         };
-        auto trigger = [&](SDL_GamepadAxis which, bool held) {
-            return held ? 255u : static_cast<uint32_t>(std::clamp(SDL_GetGamepadAxis(gp, which) >> 7, 0, 255));
+        // (a trigger as far as it is pressed, or all the way while the pad's L or R is held, by whatever it is bound to)
+        auto trigger = [&](SDL_GamepadAxis which, bool pressed) {
+            return pressed ? 0xFFull : gp ? static_cast<uint64_t>(std::clamp(SDL_GetGamepadAxis(gp, which) * 255 / 32767, 0, 255)) : 0ull;
         };
-        return stickAxis(SDL_GAMEPAD_AXIS_LEFTX) | stickAxis(SDL_GAMEPAD_AXIS_LEFTY) << 8 |
-               trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, buttons & kPadR) << 16 | trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, buttons & kPadL) << 24;
+        return kStickOn | axis(fx * scale) | axis(fy * scale) << 8 | trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, (pad & kPadR) != 0) << 16 |
+               trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, (pad & kPadL) != 0) << 24;
+    }
+
+    // A gamepad as the Saturn Twin Stick (runtime/game.h, Game::twinStick): the left stick (or the d-pad) the left
+    // lever, the right stick the right lever (up Y, down B, left X, right Z), the triggers the levers' triggers
+    // (L, A) and the shoulder buttons their buttons (R, C), Start Start. The player's own button choices are not
+    // looked at: the Twin Stick has no others
+    uint16_t ReadTwinStick(SDL_Gamepad *gp) {
+        const int kDead = 16000;
+        auto button = [&](SDL_GamepadButton b) { return SDL_GetGamepadButton(gp, b); };
+        auto axis = [&](SDL_GamepadAxis a) { return static_cast<int>(SDL_GetGamepadAxis(gp, a)); };
+        uint16_t pad = 0;
+        if (axis(SDL_GAMEPAD_AXIS_LEFTX) < -kDead || button(SDL_GAMEPAD_BUTTON_DPAD_LEFT)) pad |= kPadLeft;
+        if (axis(SDL_GAMEPAD_AXIS_LEFTX) > kDead || button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) pad |= kPadRight;
+        if (axis(SDL_GAMEPAD_AXIS_LEFTY) < -kDead || button(SDL_GAMEPAD_BUTTON_DPAD_UP)) pad |= kPadUp;
+        if (axis(SDL_GAMEPAD_AXIS_LEFTY) > kDead || button(SDL_GAMEPAD_BUTTON_DPAD_DOWN)) pad |= kPadDown;
+        if (axis(SDL_GAMEPAD_AXIS_RIGHTX) < -kDead) pad |= kPadX;
+        if (axis(SDL_GAMEPAD_AXIS_RIGHTX) > kDead) pad |= kPadZ;
+        if (axis(SDL_GAMEPAD_AXIS_RIGHTY) < -kDead) pad |= kPadY;
+        if (axis(SDL_GAMEPAD_AXIS_RIGHTY) > kDead) pad |= kPadB;
+        if (axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kDead) pad |= kPadL;
+        if (button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) pad |= kPadR;
+        if (axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > kDead) pad |= kPadA;
+        if (button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) pad |= kPadC;
+        if (button(SDL_GAMEPAD_BUTTON_START)) pad |= kPadStart;
+        return pad;
+    }
+
+    // Whether player 2 has keys of their own (bindings.h: none unless some were chosen)
+    bool HasKeys(int player) {
+        for (int action = 0; action < ActionCount(); action++) {
+            if (g_bindings.key[player][action] != SDL_SCANCODE_UNKNOWN) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The Arcade monitor page (recomp-common's arcade_screen.h, as cps2recomp has it; port/main.cpp's crt_output and
@@ -165,16 +269,20 @@ bool WaitForRefresh() {
     // The CRT's mode: 240 lines whatever the picture's, as a Saturn's signal is (its frame is 263 lines at 15.7 kHz in
     // every mode: a picture of 224 lines is that many of them in the middle, and a TV never changes mode for it), at
     // the rate of a frame of 263 lines at the dot clock's line rate (59.83 Hz with 352 dots a line, 59.76 with 320).
+    // A PAL game's: 288 lines, at the rate of a frame of 313 lines at 15,625 Hz (49.92 Hz).
     // An interlaced or high-resolution picture goes on the same lines, so the CRT's mode is only made again when the
     // game changes its dot clock (recomp-common's ArcadeScreen::SetBoard)
-    constexpr int kCrtLines = 240;
+    constexpr int kCrtLines = 240, kCrtLinesPal = 288;
+    int CrtLines(const Port &port) {
+        return port.Pal() ? kCrtLinesPal : kCrtLines;
+    }
     constexpr int kCrtSettle = 30;   // (passes of the loop a new rate is kept before the mode is made again for it)
     constexpr uint64_t kCrtBoot = 300; // (and not in the game's first frames, while it sets up its video: five seconds)
     recomp::sdl::ArcadeBoard CrtBoard(const Port &port) {
         int columns = 320;
         double rate = 0;
         port.ScreenMode(columns, rate, true);
-        return {columns, kCrtLines, rate};
+        return {columns, CrtLines(port), rate};
     }
     // A picture made smaller (each pixel the average of those it covers): the menu drawn on the Saturn's own pixels on
     // a CRT, which a super resolution stretches as it does the game's
@@ -357,7 +465,9 @@ int RunWindowed(Port &port) {
     // (before its first frames the game has the dot clock a reset gives, 320 dots a line, and the games so far take 352
     // in their first two seconds: the CRT's first mode at that rate, followed only after kCrtBoot, so as not to be made
     // again as the game starts; a game that keeps 320 has it made again then)
-    recomp::sdl::ArcadeScreen arcade(port.frame == 0 ? recomp::sdl::ArcadeBoard{352, kCrtLines, 28636364.0 / 1820 / 263} : CrtBoard(port));
+    recomp::sdl::ArcadeScreen arcade(port.frame == 0 ? (port.Pal() ? recomp::sdl::ArcadeBoard{352, kCrtLinesPal, 28437500.0 / 1820 / 313}
+                                                                    : recomp::sdl::ArcadeBoard{352, kCrtLines, 28636364.0 / 1820 / 263})
+                                                     : CrtBoard(port));
     bool onCrt = false;
     if (CrtOutput()) {
         const recomp::sdl::ArcadeBoard board = arcade.Board();
@@ -631,6 +741,7 @@ int RunWindowed(Port &port) {
     // (the game is left from its "Quit game"). While it is open the game stands still and the pad, the keys and the
     // mouse work the menu; buttons held as it closes do not reach the game until let go.
     uint16_t previousPad = 0, heldAtClose = 0;
+    StickMode stickModes[kPlayers];
     recomp::sdl::MenuChord chord;  // a gamepad's Start and Back together
     recomp::MenuRepeat menuRepeat; // (the arrows held go on through the rows and the choices)
     std::vector<uint32_t> menuBase, menuPicture;
@@ -746,9 +857,9 @@ int RunWindowed(Port &port) {
         noteShown = text;
         SetHudNote(text);
     };
-    auto note = [&](const std::string &text) {
+    auto note = [&](const std::string &text, uint64_t seconds = 1) {
         showNote(text);
-        noteUntil = SDL_GetTicksNS() + 1'500'000'000ull;
+        noteUntil = SDL_GetTicksNS() + seconds * 1'000'000'000ull + 500'000'000ull;
     };
     auto resetPoint = [&](bool set) {
         std::string error;
@@ -966,9 +1077,12 @@ int RunWindowed(Port &port) {
         // picture waits for its refresh and the screen sets the pace, the game with it and the sound at the
         // game's speed. (The screen's rate is asked for twice a second: the window may be moved to another.)
         const uint32_t smooth = port.gpu && !shaded && !syncScreen ? port.SmoothPerFrame() : 0;
+        // (or at a rate's ticks, so many to a frame: 60 or 120 a second for a game of 50 frames, port.h
+        // SmoothTicksPerFrame; in time with the screen where that is its rate, as above)
+        const double ticks = port.gpu && !shaded && !syncScreen ? port.SmoothTicksPerFrame() : 0;
         static double screenRate = 0;
         static uint64_t screenAsked = 0;
-        if (smooth && (screenAsked == 0 || SDL_GetTicksNS() - screenAsked > 500'000'000ull)) {
+        if ((smooth || ticks > 0) && (screenAsked == 0 || SDL_GetTicksNS() - screenAsked > 500'000'000ull)) {
             screenAsked = SDL_GetTicksNS();
             const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
             screenRate = mode ? mode->refresh_rate : 0;
@@ -976,8 +1090,8 @@ int RunWindowed(Port &port) {
                 screenRate = atof(v); // (for tests)
             }
         }
-        const double smoothRate = (smooth + 1) * 1e9 / frameNs;
-        const bool smoothSync = smooth && !port.opt.unthrottled && std::fabs(screenRate - smoothRate) < smoothRate / 100;
+        const double smoothRate = (ticks > 0 ? ticks : smooth + 1) * 1e9 / frameNs;
+        const bool smoothSync = (smooth || ticks > 0) && !port.opt.unthrottled && std::fabs(screenRate - smoothRate) < smoothRate / 100;
         setVsync(syncScreen || smoothSync);
         // (in time with the screen, a picture goes up at each refresh the system tells of (WaitForRefresh): then
         // none waits behind another, and each is seen a refresh or two after it is made. That is so while the
@@ -1021,9 +1135,14 @@ int RunWindowed(Port &port) {
                 byRefresh = smoothSync && !noRefresh;
                 refreshAt = refreshes = refreshesRight = 0;
                 SDL_SetGPUAllowedFramesInFlight(port.gpuDevice, smoothSync ? 1 : 2); // (no pictures queued up: sooner seen)
-                fprintf(stderr, smoothSync ? "smooth motion: %u pictures a frame, in time with the screen (%.2f Hz; the game at %.2f%% of its speed)\n"
-                                           : "smooth motion: not in time with the screen\n",
-                        smooth + 1, screenRate, 100 * screenRate / smoothRate);
+                if (smoothSync && ticks > 0) {
+                    fprintf(stderr, "smooth motion: %.0f pictures a second, in time with the screen (%.2f Hz; the game at %.2f%% of its speed)\n",
+                            smoothRate, screenRate, 100 * screenRate / smoothRate);
+                } else {
+                    fprintf(stderr, smoothSync ? "smooth motion: %u pictures a frame, in time with the screen (%.2f Hz; the game at %.2f%% of its speed)\n"
+                                               : "smooth motion: not in time with the screen\n",
+                            smooth + 1, screenRate, 100 * screenRate / smoothRate);
+                }
             }
         }
         if (port.gpu) {
@@ -1270,36 +1389,46 @@ int RunWindowed(Port &port) {
             uint16_t pads[kPlayers] = {0, 0};
             const bool *keys = SDL_GetKeyboardState(nullptr);
             if (!(SDL_GetModState() & SDL_KMOD_ALT)) {
-                pads[0] |= ReadKeyboard(keys, 0);
+                pads[0] |= TwinKeys() ? ReadTwinKeys(keys) : ReadKeyboard(keys, 0);
                 pads[1] |= ReadKeyboard(keys, 1);
             }
+            constexpr uint16_t kDirections = kPadUp | kPadDown | kPadLeft | kPadRight;
+            const uint16_t keyDirections[kPlayers] = {static_cast<uint16_t>(pads[0] & kDirections),
+                                                      static_cast<uint16_t>(pads[1] & kDirections)};
             if (padsDirty) {
                 recomp::AssignPads(padChoices, gamepads.data(), static_cast<int>(gamepads.size()), kPlayers, playerPads);
                 padsDirty = false;
             }
-            // (a game that reads the 3D Control Pad: Control pad's Automatic sets its mode switch to analog when the
-            // left stick moves and to digital when the D-pad or a direction key is pressed: Port::analogMode)
-            uint32_t sticks[kPlayers] = {0x8080, 0x8080};
-            const uint16_t kDirections = kPadUp | kPadDown | kPadLeft | kPadRight;
+            const satrecomp::Game &game = satrecomp::TheGame();
             for (int i = 0; i < kPlayers; i++) {
-                uint16_t buttons = pads[i];
                 if (playerPads[i]) {
-                    buttons |= ReadGamepad(playerPads[i], i, false);
-                    const int x = SDL_GetGamepadAxis(playerPads[i], SDL_GAMEPAD_AXIS_LEFTX);
-                    const int y = SDL_GetGamepadAxis(playerPads[i], SDL_GAMEPAD_AXIS_LEFTY);
-                    if (std::abs(x) > 16000 || std::abs(y) > 16000) {
-                        port.analogMode[i] = true;
-                    } else if (buttons & kDirections) {
-                        port.analogMode[i] = false;
-                    }
-                    sticks[i] = ReadAnalog(playerPads[i], buttons);
-                    if (!port.AnalogPad(i)) {
-                        buttons |= ReadGamepad(playerPads[i], i);
-                    }
-                } else if (buttons & kDirections) {
-                    port.analogMode[i] = false;
+                    pads[i] |= game.twinStick && game.twinStick(i) ? ReadTwinStick(playerPads[i]) : ReadGamepad(playerPads[i], i);
                 }
-                pads[i] = buttons;
+            }
+            // (the 3D Control Pad's analog mode while a player's stick is in use; the d-pad's buttons and the keys for
+            // the directions turn it off)
+            uint64_t sticks[kPlayers] = {0, 0};
+            // (the Controller choice: 0 Automatic, 1 the Saturn's pad, 2 the 3D Control Pad always)
+            const int controller = satrecomp::TheGame().analogPad != nullptr ? satrecomp::FeatureValue("analog_pad") : 1;
+            if (controller == 0 || controller == 2) {
+                for (int i = 0; i < kPlayers; i++) {
+                    SDL_Gamepad *gp = playerPads[i];
+                    const auto held = [&](SDL_GamepadButton button) { return gp && SDL_GetGamepadButton(gp, button); };
+                    const uint16_t dpad = (held(SDL_GAMEPAD_BUTTON_DPAD_UP) ? kPadUp : 0) | (held(SDL_GAMEPAD_BUTTON_DPAD_DOWN) ? kPadDown : 0) |
+                                          (held(SDL_GAMEPAD_BUTTON_DPAD_LEFT) ? kPadLeft : 0) | (held(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) ? kPadRight : 0);
+                    if (controller == 2) {
+                        // (the keys alone too: player 1's, or player 2's if any were chosen)
+                        if (gp || i == 0 || keyDirections[i]) {
+                            sticks[i] = ReadStick(gp, stickModes[i], false, pads[i], true, static_cast<uint16_t>(dpad | keyDirections[i]));
+                        }
+                    } else if (gp) {
+                        sticks[i] = ReadStick(gp, stickModes[i], dpad != 0 || keyDirections[i] != 0, pads[i]);
+                    }
+                }
+            }
+            // (port 2 empty while nobody plays player 2, for a game that wants that: Game::secondPortEmpty)
+            if (game.secondPortEmpty && !playerPads[1] && !HasKeys(1)) {
+                pads[1] = kPadAbsent;
             }
             // (and the touch screen's, player 1's; its Menu button opens and closes the menu)
             touch.SetMode(satrecomp::FeatureValue("touch_controls"));
@@ -1375,9 +1504,9 @@ int RunWindowed(Port &port) {
             heldAtClose &= pads[0];
             port.pad[0] = pads[0] & ~heldAtClose;
             port.pad[1] = pads[1];
-            for (int i = 0; i < kPlayers; i++) {
-                port.analog[i] = port.menu.IsOpen() ? 0x8080u : sticks[i]; // (the menu's: nothing reaches the game)
-            }
+            // (not while the menu is open: the game then has the digital pad, nothing pressed)
+            port.stick[0] = port.menu.IsOpen() ? 0 : sticks[0];
+            port.stick[1] = port.menu.IsOpen() ? 0 : sticks[1];
         }
 
         if (audio.stream && silent != port.menu.muted) {
@@ -1423,11 +1552,12 @@ int RunWindowed(Port &port) {
             int columns = 320;
             double rate = 0;
             port.ScreenMode(columns, rate, true);
-            crtGrid.assign(static_cast<size_t>(columns) * kCrtLines, 0);
-            crtPicture.Draw(crtGrid.data(), columns, kCrtLines);
-            showInstead(crtGrid.data(), static_cast<uint32_t>(columns), kCrtLines);
+            const int crtLines = CrtLines(port);
+            crtGrid.assign(static_cast<size_t>(columns) * crtLines, 0);
+            crtPicture.Draw(crtGrid.data(), columns, crtLines);
+            showInstead(crtGrid.data(), static_cast<uint32_t>(columns), crtLines);
             if (shaded) {
-                showShaded(crtGrid.data(), static_cast<uint32_t>(columns), kCrtLines, false);
+                showShaded(crtGrid.data(), static_cast<uint32_t>(columns), crtLines, false);
             } else if (port.gpu) {
                 port.gpu->Present(window);
             } else {
@@ -1492,8 +1622,16 @@ int RunWindowed(Port &port) {
         }
         stepFrame = false;
         port.stepping = paused; // (a frame at a time: no run-ahead)
+        // (in time with the screen, the in-between runs of a game that draws its pictures in between itself wait
+        // until the frame's first picture has gone up: below)
+        port.betweenRunsLater = smoothSync;
         for (int run = 0; run < runs && !port.quit && (port.opt.frames == 0 || port.frame < port.opt.frames); run++) {
             port.RunFrame();
+        }
+        if (!port.noteAsked.empty()) {
+            // (the port's own: a disc changed, a disc the game asks for missing)
+            note(port.noteAsked, port.noteAsked.size() > 20 ? 6 : 1);
+            port.noteAsked.clear();
         }
         // (what the game's sources asked to shake in those frames: runtime/game.h Rumble; a new ask replaces one
         // still going, so a stronger one is never cut short by a weaker one asked for a moment later)
@@ -1558,11 +1696,15 @@ int RunWindowed(Port &port) {
                 // apart however long a frame takes to make. That set time follows what the work has lately taken,
                 // and is at most a step. (A screen that takes pictures as they come shows them evenly; another,
                 // as it can.)
-                const bool smoothNow = smooth && runs == 1 && !paused && port.menu.FullSpeed() && !port.opt.unthrottled;
-                const uint32_t betweens = smoothNow ? std::min(port.gpu->Betweens(), smooth) : 0;
+                const bool smoothNow = (smooth || ticks > 0) && runs == 1 && !paused && port.menu.FullSpeed() && !port.opt.unthrottled;
+                // (at a rate's ticks: this frame's, each with its in-between picture; where the game made none, the
+                // frame's own picture)
+                const uint64_t run = port.frame - 1;
+                const uint32_t tickCount = ticks > 0 ? port.SmoothTicks(run) : 0;
+                const uint32_t betweens = smoothNow ? std::min(port.gpu->Betweens(), ticks > 0 ? tickCount : smooth) : 0;
                 static const bool presentLog = getenv("SATRECOMP_PRESENT_LOG") != nullptr;
                 static uint64_t lastUp = 0, ups = 0, shortest = ~0ull, longest = 0, total = 0, even = 0;
-                const uint64_t apart = static_cast<uint64_t>(frameNs) / (smooth + 1);
+                const uint64_t apart = static_cast<uint64_t>(1e9 / smoothRate);
                 const auto up = [&](int between) {
                     port.gpu->Present(window, between);
                     picturesShown++;
@@ -1605,7 +1747,31 @@ int RunWindowed(Port &port) {
                     }
                     fprintf(stderr, "pictures: twelve running took (ms):%s\n", took.c_str());
                 }
-                if (smoothSync) {
+                if (smoothNow && ticks > 0) {
+                    if (smoothSync) {
+                        for (uint32_t i = 0; i < tickCount; i++) {
+                            if (byRefresh) {
+                                nextRefresh();
+                            }
+                            up(i < betweens ? static_cast<int>(i) : -1);
+                        }
+                    } else {
+                        // (each at its tick's time into the frame, after a set time as below)
+                        static uint64_t tickLead = 0;
+                        const uint64_t step = static_cast<uint64_t>(1e9 / smoothRate);
+                        const uint64_t worked = SDL_GetTicksNS() - std::min(nextFrame, SDL_GetTicksNS());
+                        tickLead = std::min(std::max(tickLead - tickLead / 256, worked + uint64_t{300'000}), step);
+                        const double firstTick = std::ceil(static_cast<double>(run) * ticks - 1e-6);
+                        for (uint32_t i = 0; i < tickCount; i++) {
+                            const double into = (firstTick + i) / ticks - static_cast<double>(run);
+                            const uint64_t at = nextFrame + tickLead + static_cast<uint64_t>(std::max(into, 0.0) * frameNs);
+                            if (const uint64_t now = SDL_GetTicksNS(); now < at) {
+                                SDL_DelayPrecise(at - now);
+                            }
+                            up(i < betweens ? static_cast<int>(i) : -1);
+                        }
+                    }
+                } else if (smoothSync) {
                     // (in time with the screen: a picture each refresh, in-between ones or, where there are none,
                     // the frame's own again)
                     for (uint32_t i = 0; i <= smooth; i++) {
@@ -1613,6 +1779,12 @@ int RunWindowed(Port &port) {
                             nextRefresh();
                         }
                         up(i < betweens ? static_cast<int>(i) : -1);
+                        if (i == 0) {
+                            // (the in-between runs for the picture drawn in this frame, if any (Port::BetweenRunsNow):
+                            // here, a refresh's time apart from the frame's own work, so that neither has to fit in
+                            // one refresh with the other. What they make is shown from the next frame on.)
+                            port.BetweenRunsNow();
+                        }
                     }
                 } else if (smoothNow) {
                     // (a frame without in-between pictures still has its own at its time)
@@ -1746,7 +1918,8 @@ int RunWindowed(Port &port) {
             // queue once that is full, and from then on the screen sets the pace. Until then, and where none
             // ever waits (a window that is not seen), the clock does: half a hundredth faster than the
             // screen, so that the queue does fill.)
-            nextFrame += static_cast<uint64_t>((smooth + 1) * 1e9 / screenRate * 0.995);
+            const double pictures = ticks > 0 ? port.SmoothTicks(port.frame - 1) : smooth + 1;
+            nextFrame += static_cast<uint64_t>(pictures * 1e9 / screenRate * 0.995);
             const uint64_t now = SDL_GetTicksNS();
             if (now < nextFrame) {
                 SDL_DelayPrecise(nextFrame - now);
