@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - The launchers say which disc to choose: Disc 0, where the game begins, with the other three found in
   its folder or in folders beside it. Once the game is built, the line at the bottom of the window says
