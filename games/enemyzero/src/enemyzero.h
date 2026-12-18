@@ -15,12 +15,14 @@ namespace enemyzero {
 constexpr uint32_t kMode = 0x06097714;
 constexpr uint32_t kDiscNumber = 0x06097716;
 constexpr uint16_t kModeTitle = 6;
+// Mode 8 is the corridors, the story's and the training's (on Disc 0, whose training menu is mode 8 as well); 3 a film
+constexpr uint16_t kModeCorridors = 8;
 // The title's part of the program shows one of its screens (a word: 1 the title, 9 the end of a disc) and keeps that
 // screen's step in the word after it. The ATTENTION screen ("This is disc 2. Insert disc 1 to begin.", "Insert disc
 // 2.") is drawn and waiting at: the title's step 36 on Disc 0, after its START; the title's step 35 on the others,
 // after NEW GAME or LOAD on a disc the story is not on; the end of a disc's step 6, once the game has saved.
 constexpr uint32_t kTitleScreen = 0x0607D194, kTitleStep = 0x0607D196;
-constexpr uint16_t kScreenTitle = 1, kScreenDiscEnd = 9;
+constexpr uint16_t kScreenTitle = 1, kScreenRecorder = 2, kScreenDiscEnd = 9;
 constexpr uint16_t kTitleAttention = 35, kTitleAttentionDisc0 = 36, kDiscEndAttention = 6;
 // Where the story is: the scene the game is in (a long: each view of a room, each part of the corridors), kept in the
 // save. The end of a disc puts the story in a scene of its own, 0xB4 at Disc 1's end and 0x121 at Disc 2's, then
@@ -28,6 +30,14 @@ constexpr uint16_t kTitleAttention = 35, kTitleAttentionDisc0 = 36, kDiscEndAtte
 // Disc 1, 0xB4 on Disc 2, 0x121 on Disc 3: the part's first event then moves the story to the part's own scenes)
 // and goes on in the scene a save holds otherwise. The port takes the disc a scene wants by those numbers.
 constexpr uint32_t kScene = 0x0607CF90;
+
+// --- The picture (zoom.cpp, widescreen.cpp) ---------------------------------------------------------------------
+//
+// The game shows its films, its rooms and its corridors inside a box of 288 by 144 dots, 32 in from the sides of its
+// 352 by 224 picture and 40 down, black round it. Only the titles (the logo and their menus) and the training (its
+// menu, and the TRAINING MODE banner over the view's top edge) draw beyond it: seen in every 20th frame of the three
+// recordings and of save states through the later scenes.
+constexpr int kBoxX = 32, kBoxY = 40, kBoxWidth = 288, kBoxHeight = 144;
 constexpr uint32_t kSceneDisc2 = 0xB4, kSceneDisc3 = 0x121;
 
 // --- Laura, her gun and the enemies (rumble.cpp) ---------------------------------------------------------------

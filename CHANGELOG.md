@@ -6,6 +6,11 @@
   its folder or in folders beside it. Once the game is built, the line at the bottom of the window says
   where Play starts from the disc chosen and names any disc not found (`launcher/Discs.h`). The README
   has a Your discs part with the same, and docs/DISCS.md and docs/LAUNCHER.md say it too.
+- Zoom, off by default (the menu's Display page, or `--zoom`): the black frame the game draws round its
+  films, rooms and corridors is cut away as far as the picture's shape allows. In 4:3 the box fills the
+  width; in widescreen it fills the height. The titles and the training, which draw beyond the box, are
+  shown whole (`games/enemyzero/src/zoom.cpp`, docs/WIDESCREEN.md). The toolkit (51328a7) shows a part
+  of the picture for a game that says where it is (`Game::zoomView`); the game runs the same either way.
 - The README no longer says that nothing after Laura's room has been looked at: the later scenes were
   reached with save states and checked, as its Status table and the release notes say.
 

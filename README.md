@@ -64,6 +64,12 @@ All of it is optional. With everything off the game runs as it did on the Saturn
   rooms, the films and the menus keep to 4:3. Off by default: Widescreen on the launcher's Options page
   or the menu's Display page, or `--widescreen`. In the ship's corridors, pieces of wall are missing at
   the sides at turns and crossings: [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
+- **Zoom.** The game shows its films, rooms and corridors in a box with a wide black frame round it,
+  even on a Saturn. Zoom cuts that frame away as far as the picture's shape allows: in 4:3 the box fills
+  the width, and in widescreen it fills the height, with slim bars at the sides (on a 1920 by 1080
+  screen, about 1834 by 1080 instead of 1178 by 694). The titles and the training draw over the frame,
+  so they are shown whole. Off by default: Zoom on the menu's Display page, or `--zoom`
+  ([docs/WIDESCREEN.md](docs/WIDESCREEN.md#zoom)).
 - **The 3D Control Pad.** The game was made for it: in analog mode its stick walks and turns Laura. With
   a gamepad, the port plugs one in, in analog mode while you use the left stick and in digital mode while
   you use the D-pad ([docs/CONTROLS.md](docs/CONTROLS.md)).
@@ -107,6 +113,7 @@ played it in a window or listened to it yet.
 | The game | The training's first level: the corridors, walking, turning, running, stepping sideways, looking up, the gun drawn, charged and fired. The story's start: the film, and Laura's room, looking round, the items, examining. Reached with save states: the network and the crew database, the ship's corridors, the VPS's warning, an enemy killed, Laura killed (GAMEOVER.AVI), an item used, a voice-recorder save read back in a new run, and the ending with its staff roll. |
 | Translation | Every block those runs reach is translated; the toolkit's check finds the translated code and the interpreter the same for all 10,600, 10,000 and 5,000 frames of the three recordings, and two runs alike. The later scenes run on translated code once their blocks are recorded (no block interpreted in any of them). A player's setup records only what its two recordings reach, so in a player's build the rest runs in the interpreter, more slowly but the same. |
 | Sound | Comes out (the game's own sound driver, on the 68000) through the films, the title and the training, at a steady level with nothing clipped: measured over the training recording's first 100 seconds. Not listened to. |
+| Zoom | Off by default. The box the game shows its films, rooms and corridors in fills the picture's width in 4:3 and its height in widescreen; the titles and the training are shown whole. Seen in pictures from runs in a hidden window, in 4:3 and 16:9: the opening film, Laura's room, a corridor, the item list, the voice recorder, the end of Disc 1. The game runs the same with it on or off (the same machine state, frame by frame). Not seen on a real screen. |
 | Widescreen | **Experimental**, off by default. The corridors fill a 16:9 picture, their 4:3 part the 4:3 picture's; the rooms, films and menus stay 4:3. In the ship's corridors, pieces are missing at the sides at turns and crossings: [docs/WIDESCREEN.md](docs/WIDESCREEN.md#known-issues). Not played by hand. |
 | Rumble | On by default, and can be turned off. A weak shot, a charged shot, an enemy killed, Laura killed and the VPS's near warning, checked in the training and the story in runs with no window. Laura is never only hurt: one touch kills her. Not yet felt on a real gamepad. |
 | 3D Control Pad | The game gets one in analog mode while the left stick is used: in the corridors the stick walks and turns Laura. Checked with a stick given by a test switch; not yet tried with a real gamepad's stick. |

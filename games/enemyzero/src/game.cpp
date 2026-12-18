@@ -40,6 +40,7 @@ void RegisterGame() {
     enemyzero::RegisterRumble();
     enemyzero::RegisterMotion();
     enemyzero::RegisterWidescreen();
+    enemyzero::RegisterZoom();
 }
 
 } // namespace satrecomp

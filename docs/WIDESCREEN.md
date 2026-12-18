@@ -57,6 +57,39 @@ room, every 1,000th frame), and a walk through the ship's corridors from Laura's
 - **Smooth motion** ([SMOOTH_MOTION.md](SMOOTH_MOTION.md), a trial) works with it: its pictures in
   between are the camera test's, 50 of 50.
 
+## Zoom
+
+Off unless asked for: Zoom on the Display page of the menu that Esc opens, or `--zoom`. It needs the
+graphics card's renderer, and works in 4:3 and in widescreen.
+
+The game shows its films, its rooms and its corridors inside a box of 288 by 144 dots, 32 dots in from
+the sides of its 352 by 224 picture and 40 down, with black round it: on a Saturn too. Zoom cuts that
+frame away as far as the picture's shape allows (`games/enemyzero/src/zoom.cpp` says where the box is,
+and the toolkit shows it, `Game::zoomView`):
+
+- **In 4:3**, the box fills the picture's width, with black above and below it. On a 1920 by 1080
+  screen a film is 1440 by 848 instead of 1178 by 694, with 116 black rows above and below instead of
+  193.
+- **In widescreen**, the box fills the picture's height, with slim bars at the sides: on that screen a
+  film is about 1834 by 1080 instead of 1178 by 694. The box on a television was nearly 16:9 already
+  (about 1.70 to 1). In the corridors the view is then about as wide as the 4:3 game's: most of what
+  widescreen adds at the sides is cut off, with the black frame.
+- **Shown whole**: the titles (the logo, their menus) and the training (its menu, and the TRAINING MODE
+  banner over the top of the view), which draw beyond the box. The voice recorder, the ATTENTION
+  screens and the end of a disc stay inside it, and are zoomed. Which screen is which is read from the
+  game's mode and the title's screen and step (`enemyzero.h`).
+- The whole picture is drawn that much larger and only the box shown, so it is as sharp as unzoomed;
+  the films, at their own resolution, are only enlarged. The FPS counter stays in the corner, at its
+  size. A picture saved (F12) is what is shown.
+
+It only reads the game's memory: over 6,000 frames of the Disc 1 recording, the machine's state is the
+same frame by frame with Zoom on and off, in 4:3 and in widescreen.
+
+Seen in pictures from runs in a hidden window, in 4:3 and 16:9: the opening film, Laura's room, a ship's
+corridor, the item list, the voice recorder, the end of Disc 1 (zoomed), and the titles and the training
+(whole). Every 20th frame of the three recordings and of save states through the later scenes was
+measured for anything drawn beyond the box. Not yet seen on a real screen, nor with a shader.
+
 ## Known issues
 
 - **Pieces of the ship's corridors are missing at the sides at turns and crossings**: black holes
