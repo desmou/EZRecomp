@@ -568,3 +568,34 @@ For the maintainer, gathered from the steps above, each with its recommendation.
    table (its CD player's address, 0x0600026C, where they had none), which none of them calls. This game's
    copy is `recomps` from then on; its 3 recordings pass and match v0.1.1's, its features and options are
    v0.1.1's, and a save state made with v0.1.1 loads and runs the same.
+
+## Handoff (2026-12-19)
+
+Written here rather than in AGENTS.md, which another session added and which is not committed.
+
+- **Done:**
+  - The Saturn ports' shared toolkit branch `recomps` (desmou/satrecomp, 8a45561; clone in
+    `Recomps\satrecomp`).
+  - This game switched to it (7efe532), with recomplauncher.json naming the new build dad27cdc281b512f
+    (d67f55a).
+  - CI passes, apart from macOS, which GitHub had no runner for.
+- **Committed, not pushed:** this note alone, on `main`. Everything before it is pushed.
+- **Wrong in 7efe532, to correct:** the CHANGELOG's Unreleased entry and open question 5 above say nothing
+  changes for players. Measured on the real build (`build/enemyzero`; an old `build/enemyzero-dev` binary
+  had been tested by mistake):
+  - a new Mesh as transparency row;
+  - Control pad becomes `analog_pad`, "Controller" (a player's choice goes back to Automatic once);
+  - `--other-disc`;
+  - save states from 0.1.1 are refused ("from another version of the game program").
+
+  The recording checks are right: the same state at every frame.
+- **Waiting on the owner:** the owner wants every setting both on the launcher and in the in-game menu.
+  Proposed:
+  - the launcher's Options page built from the game's own feature list;
+  - the menu also offering VSync, Window size, Full screen as, CRT output and CRT screen (a `recomps`
+    change, checked on the other four ports);
+  - the docs above corrected.
+
+  Not started. Follow `../../recomp-launcher/docs/` (RULES.md, SETTINGS.md, IN_GAME_MENU.md).
+- **Other ports:** not switched to `recomps` (the owner: Enemy Zero alone for now). Smooth motion for this
+  game is still the owner's call.
