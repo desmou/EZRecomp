@@ -531,8 +531,13 @@ for name in [n for n in vars(LinuxLauncher) if n.startswith("test_")]:
 
 
 class SaturnInDrive(SaturnLauncher):
-    """The same game with chosen_in_drive: the disc chosen is given first, in the first disc's place."""
-    shape = staticmethod(lambda: {**test_profile.saturn(), "chosen_in_drive": True})
+    """The same game with chosen_in_drive: the disc chosen is given first, in the first disc's place; and a text for the
+    status line while Disc 2 is the one chosen."""
+    @staticmethod
+    def shape():
+        profile = {**test_profile.saturn(), "chosen_in_drive": True}
+        profile["discs"][1]["chosen"] = "Play starts at Disc 2's title."
+        return profile
 
     def test_chosen_disc_first(self):
         self.discs("drive")
@@ -542,6 +547,7 @@ class SaturnInDrive(SaturnLauncher):
         self.sh("drive", '"$HOME/.local/bin/$P" play')
         args = [line[4:] for line in self.sh("drive", 'cat "$R.game"').splitlines() if line.startswith("arg ")]
         self.assertEqual(args[:4], ["--disc", two, "--other-disc", one])
+        self.window("drive", "wait 5\nuntil Example Diver is installed on this PC. Play starts at Disc 2's title.")
         # (the first disc not found: the one chosen is still the first given, and given once)
         self.sh("drive", f'mv "$D/Diver (Disc 1).iso" "$T/away.iso"; "$HOME/.local/bin/$P" play')
         args = [line[4:] for line in self.sh("drive", 'cat "$R.game"').splitlines() if line.startswith("arg ")]

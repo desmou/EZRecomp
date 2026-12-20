@@ -43,10 +43,21 @@
     ],
     "left_out": ["satrecomp/android/"]
   },
+  "texts": {
+    "build": "The game is built on this PC from your discs, and reads them while you play. A launcher update builds it again; Build again makes it again all the same."
+  },
   "options": [],
   "settings": [],
   "discs": [
-    {"name": "disc1", "label": "Disc 0", "products": ["MK-81076"], "number": 1, "play": ["--disc", "{path}"]},
+    {
+      "name": "disc1",
+      "label": "Disc 0",
+      "products": ["MK-81076"],
+      "number": 1,
+      "play": ["--disc", "{path}"],
+      "missing": "Disc 0 was not found: add it on Build & updates for the opening and the training.",
+      "chosen": "Play starts on Disc 0, with the opening and the training."
+    },
     {
       "name": "disc2",
       "label": "Disc 1",
@@ -55,7 +66,8 @@
       "required": false,
       "setup": ["--disc", "{path}"],
       "play": ["--disc", "{path}"],
-      "missing": "Disc 1 isn't beside Disc 0: the game asks for it when it needs it. Keep the discs' folders side by side, or add it on Build & updates, and the game is given it at once."
+      "missing": "Disc 1 was not found: add it on Build & updates, or the game waits when it asks for it.",
+      "chosen": "Play starts on Disc 1's title (NEW GAME, LOAD). For the opening and the training, choose Disc 0."
     },
     {
       "name": "disc3",
@@ -65,7 +77,8 @@
       "required": false,
       "setup": ["--disc", "{path}"],
       "play": ["--disc", "{path}"],
-      "missing": "Disc 2 isn't beside Disc 0: the game asks for it when it needs it. Keep the discs' folders side by side, or add it on Build & updates, and the game is given it at once."
+      "missing": "Disc 2 was not found: add it on Build & updates, or the game waits when it asks for it.",
+      "chosen": "Play starts on Disc 2's title, to go on with a saved game. To begin the game, choose Disc 0."
     },
     {
       "name": "disc4",
@@ -75,14 +88,15 @@
       "required": false,
       "setup": ["--disc", "{path}"],
       "play": ["--disc", "{path}"],
-      "missing": "Disc 3 isn't beside Disc 0: the game asks for it when it needs it. Keep the discs' folders side by side, or add it on Build & updates, and the game is given it at once."
+      "missing": "Disc 3 was not found: add it on Build & updates, or the game waits when it asks for it.",
+      "chosen": "Play starts on Disc 3's title, to go on with a saved game. To begin the game, choose Disc 0."
     }
   ],
   "chosen_in_drive": true,
   "controls_table": {
     "columns": ["SATURN", "KEYBOARD", "GAMEPAD", "IN ENEMY ZERO"],
     "rows": [
-      ["D-pad", "Arrow keys", "D-pad", "Walk, turn; in rooms, change view"],
+      ["D-pad", "Arrow keys", "D-pad", "Walk, turn; views in rooms"],
       ["Stick (3D pad)", "", "Left stick", "Walk and turn, in analog mode"],
       ["Start", "Enter", "Start", "Choose on the title"],
       ["A", "Z", "West", "Examine, use; draw and fire"],

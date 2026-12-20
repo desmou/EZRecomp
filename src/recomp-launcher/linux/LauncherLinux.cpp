@@ -503,7 +503,8 @@ std::vector<std::string> game_command(bool verify, const core::Values* run = nul
     c.lists["extra"] = extra_arguments();
     if (discs_in_play) {
         const auto chosen = kept_discs().chosen;
-        if (!game_discs::there(chosen)) throw std::runtime_error("Choose the image of your " GAME_DISC " disc: the game reads it while you play.");
+        if (!game_discs::there(chosen))
+            throw std::runtime_error("Choose the image of your " GAME_DISC " " GAME_DISC_NOUN ": the game reads it while you play.");
         auto given = discs_given(chosen);
         for (const auto& [name, value] : given.environment) {
             if (value.empty()) unsetenv(name.c_str());
@@ -1185,7 +1186,8 @@ std::string status_line() {
     if (installed && disc) return "Use Update Game to build this version from your installed disc image.";
     if (installed) return std::string("This version builds the game again from your disc: click ") + game::art::choose + " and select it.";
     if (standalone) return std::string(game::art::choose) + " for a new installation, or use an existing Standard or Portable installation.";
-    return std::string("Click ") + game::art::choose + " to select " + game::art::disc_choice + " " GAME_DISC " disc (" GAME_SERIAL ").";
+    return std::string("Click ") + game::art::choose + " to select " + game::art::disc_choice + " " GAME_DISC " " GAME_DISC_NOUN
+           " (" GAME_SERIAL ").";
 }
 
 // Whether a tab has any of the game's settings (a tab with none is left out of the sidebar, but the first three).
@@ -1323,7 +1325,7 @@ void frame(SDL_Renderer* renderer, float width, float height) {
             clicked([] {
                 if (standalone)
                     message = std::string("Select ") + game::art::choose + " and open " + game::art::disc_choice + " " GAME_DISC
-                              " disc (" GAME_SERIAL "). Install keeps the saves in your home folder; Keep it here keeps everything "
+                              " " GAME_DISC_NOUN " (" GAME_SERIAL "). Install keeps the saves in your home folder; Keep it here keeps everything "
                               "beside this program. The first build takes " + game::art::build_time + ".";
                 else {
                     unpack_support();

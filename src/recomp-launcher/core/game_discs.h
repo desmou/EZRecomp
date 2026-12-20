@@ -89,16 +89,21 @@ inline core::disc::Given given(core::disc::Chosen discs, const fs::path& chosen,
     discs.chosen = chosen;
     return core::disc::given(in_drive(placed(discs), chosen), wants(), items(), chosen, setup_path, play_path);
 }
-// The status line's note: the first disc the game takes that was not found, with the profile's words for it.
+// The status line's note: the profile's words for the disc chosen, then for the first disc the game takes that was not
+// found.
 inline std::string note(const core::disc::Chosen& discs) {
     if (!in_play || !several || !there(discs.chosen)) return {};
     auto found = placed(discs);
+    std::string out;
+    for (const auto& d : game::commands::discs)
+        for (const auto& p : found)
+            if (p.name == d.name && p.image == discs.chosen && out.empty()) out = std::string(d.chosen);
     for (const auto& d : game::commands::discs) {
         bool here = false;
         for (const auto& p : found) here = here || p.name == d.name;
-        if (!here && !d.missing.empty()) return std::string(d.missing);
+        if (!here && !d.missing.empty()) return out + (out.empty() ? "" : " ") + std::string(d.missing);
     }
-    return {};
+    return out;
 }
 // The Build page's list: each disc, and where it was found (the one chosen, one added by hand, one beside it) or not.
 inline std::vector<std::string> listing(const core::disc::Chosen& discs) {

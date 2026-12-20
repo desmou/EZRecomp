@@ -584,7 +584,7 @@ std::vector<std::string> extra_arguments() {
 }
 std::vector<std::wstring> game_command(bool verify, const core::Values* run = nullptr) {
     auto selected = playable();
-    if (selected.empty()) throw std::runtime_error("Choose the image of your " GAME_DISC " disc to complete setup first.");
+    if (selected.empty()) throw std::runtime_error("Choose the image of your " GAME_DISC " " GAME_DISC_NOUN " to complete setup first.");
     auto c = context();
     c.values["region"] = utf8(selected);
     edition(c, selected);
@@ -599,7 +599,7 @@ std::vector<std::wstring> game_command(bool verify, const core::Values* run = nu
     if (discs_in_play) {
         const auto chosen = kept_discs().chosen;
         if (!game_discs::there(chosen))
-            throw std::runtime_error("Choose the image of your " GAME_DISC " disc: the game reads it while you play.");
+            throw std::runtime_error("Choose the image of your " GAME_DISC " " GAME_DISC_NOUN ": the game reads it while you play.");
         auto given = discs_given(chosen);
         disc_environment(given);
         c.lists["disc_play"] = given.play;
@@ -718,7 +718,8 @@ int managed_prepare(const std::vector<std::wstring>& given) {
     // Without the image the build starts again from the copy an installation kept.
     auto retained = !discs_in_play && fs::is_regular_file(fs::path(wide(core::fill(game::commands::kept_disc, context())))) ? region
                     : discs_in_play ? fs::path{} : previous;
-    if (image.empty() && retained.empty()) throw std::runtime_error("Select the image of your " GAME_DISC " disc (" GAME_SERIAL ") to build.");
+    if (image.empty() && retained.empty())
+        throw std::runtime_error("Select the image of your " GAME_DISC " " GAME_DISC_NOUN " (" GAME_SERIAL ") to build.");
     fs::path patch;
     if (is_patch(image)) {  // a mod's patch goes on the disc's own build an installation kept
         patch = image;
@@ -966,7 +967,7 @@ void refresh(const wchar_t* message = nullptr) {
         : installed && disc ? L"Use Update Game to build this version from your installed disc image."
         : installed ? L"This version builds the game again from your disc: click " GAME_CHOOSE_W L" and select it."
         : standalone ? GAME_CHOOSE_W L" for a new installation, or use an existing Standard or Portable installation."
-        : L"Click " GAME_CHOOSE_W L" to select " GAME_DISC_CHOICE_W L" " GAME_DISC_W L" disc (" GAME_SERIAL_W L").";
+        : L"Click " GAME_CHOOSE_W L" to select " GAME_DISC_CHOICE_W L" " GAME_DISC_W L" " GAME_DISC_NOUN_W L" (" GAME_SERIAL_W L").";
     SetWindowTextW(status, line.c_str());
     bool idle = !child && !reserved;
     EnableWindow(action, current && disc && idle);
@@ -1007,7 +1008,7 @@ void refresh(const wchar_t* message = nullptr) {
 }
 
 fs::path choose_image() {
-    return choose(main_window, L"Choose the image of your " GAME_DISC_W L" disc",
+    return choose(main_window, L"Choose the image of your " GAME_DISC_W L" " GAME_DISC_NOUN_W,
                   GAME_SYSTEM_W L" disc images" GAME_DISC_PATTERN_W L"All files\0*.*\0");
 }
 // For a setup: the disc's image, or with editions also a mod's patch.
@@ -1275,7 +1276,7 @@ LRESULT CALLBACK window_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (standalone)
                     MessageBoxW(h,
                                 L"Select " GAME_CHOOSE_W L" and open " GAME_DISC_OPEN_W L" " GAME_DISC_W L" "
-                                L"disc (" GAME_SERIAL_W L").\n\n"
+                                GAME_DISC_NOUN_W L" (" GAME_SERIAL_W L").\n\n"
                                 L"Choose a writable folder. Portable keeps the game and saves together. Standard "
                                 L"adds a Start menu shortcut and stores your saves in your Windows profile.\n\n"
                                 L"Allow " GAME_SETUP_SPACE_W L" and internet access for the first build, "

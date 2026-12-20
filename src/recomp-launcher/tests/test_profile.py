@@ -316,13 +316,13 @@ class Profile(unittest.TestCase):
         """One disc unless the profile lists them; the templates may name only the profile's discs."""
         self.assertEqual(recomp_profile.discs(example()),
                          [{"name": "game", "label": "Example Quest (Europe)", "products": [], "number": 0, "required": True,
-                           "setup": [], "play": [], "env": "", "legacy": [], "missing": ""}])
+                           "setup": [], "play": [], "env": "", "legacy": [], "missing": "", "chosen": ""}])
         four = example()
         four["discs"] = [{"name": f"disc{n}", "label": f"Disc {n}", "number": n} for n in range(1, 5)]
         recomp_profile.check(four)
         self.assertEqual([d["required"] for d in recomp_profile.discs(four)], [True, False, False, False])
         header = recomp_profile.commands_header(four).decode()
-        self.assertIn('Disc{"disc3", "Disc 3", "", 3, false, disc_setup_2, disc_play_2, "", "", ""},', header)
+        self.assertIn('Disc{"disc3", "Disc 3", "", 3, false, disc_setup_2, disc_play_2, "", "", "", ""},', header)
         # A console whose discs are read while the game runs: each disc's arguments, the first's and the others'.
         two = saturn()
         header = recomp_profile.commands_header(recomp_profile.check(two)).decode()
@@ -340,6 +340,10 @@ class Profile(unittest.TestCase):
         self.assertIn("inline constexpr std::array<int, 3> controls_widths{{150, 150, 250}};", header)
         self.assertIn("controls_heading = 128, controls_first = 162, controls_step = 34, controls_rule = 160;", header)
         self.assertIn('inline constexpr std::string_view kept_disc = "";', header)
+        # (of several discs, the player is asked for the first by its label; of one, for the disc)
+        self.assertIn('#define GAME_DISC_NOUN "Disc 1"', recomp_profile.linux_header(two).decode())
+        self.assertIn('#define GAME_DISC_NOUN_W L"Disc 1"', recomp_profile.header(two).decode())
+        self.assertIn('#define GAME_DISC_NOUN "disc"', recomp_profile.linux_header(recomp_profile.check(example())).decode())
         settings = recomp_profile.settings_header(two).decode()
         self.assertIn('"features.smooth_motion"', settings)
         self.assertIn('"--smooth-motion=menu", "smooth_motion"}', settings)
