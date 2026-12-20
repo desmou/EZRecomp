@@ -23,6 +23,17 @@
   transparency** row (the game draws no mesh, so it changes nothing here), the game also takes its other
   discs as `--other-disc`, and save states made with 0.1.1 are refused ("from another version of the game
   program"); the backup memory (`saves/backup.bin`) is kept.
+- Checked from the real 0.1.1 release with this version's package (`dist/0.1.2-987b8334607cf4d6`, shared
+  launcher 83f30c9), in test folders on Windows 11 and in WSL (Ubuntu 24.04). A standard installation that
+  0.1.1 had made and built, with a save, widescreen on in `launcher.ini` and changed settings in the game's
+  `settings.ini`, then 0.1.2 started as 0.1.1's updater starts it: the files moved to `%APPDATA%` and
+  `%LOCALAPPDATA%` with a link at the old folder and `logs\moved.log`, the player told so; widescreen in
+  `settings.ini` with the game's own settings kept; the save byte for byte; Build again (220 s) and `--verify`
+  (the first 600 frames, every block run recompiled). The same from a Portable folder: its files left in place,
+  built again in 198 s, `--verify`. On Linux the files moved from `~/.local/share/Enemy Zero Recomp` to
+  `enemy-zero-recomp` with a link, the same settings and save checks, the earlier build kept beside the new
+  one (202 s), `--verify`. Not checked: a play past the first 600 frames with this launcher, with sound, or with
+  a controller.
 
 ## 0.1.1
 
