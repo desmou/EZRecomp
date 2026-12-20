@@ -16,7 +16,8 @@
     {
       "id": "disc2",
       "role": "disc",
-      "label": "Your Enemy Zero (USA) Sega Saturn Disc 1 (CD-2/4), MK-81076: pick the .cue file, with its .bin tracks beside it, or an .iso",
+      "optional": true,
+      "label": "Optional: your Enemy Zero (USA) Sega Saturn Disc 1 (CD-2/4), MK-81076: pick the .cue file, with its .bin tracks beside it, or an .iso",
       "help": "The game asks for each disc in turn, and the port puts it in. Each disc's .cue goes on its own line.",
       "formats": [{"type": "file", "extensions": ["cue", "iso"]}],
       "check": {"iso9660": "LAURAS.AVI"}
@@ -24,7 +25,8 @@
     {
       "id": "disc3",
       "role": "disc",
-      "label": "Your Enemy Zero (USA) Sega Saturn Disc 2 (CD-3/4), MK-81076: pick the .cue file, with its .bin tracks beside it, or an .iso",
+      "optional": true,
+      "label": "Optional: your Enemy Zero (USA) Sega Saturn Disc 2 (CD-3/4), MK-81076: pick the .cue file, with its .bin tracks beside it, or an .iso",
       "help": "The game asks for each disc in turn, and the port puts it in. Each disc's .cue goes on its own line.",
       "formats": [{"type": "file", "extensions": ["cue", "iso"]}],
       "check": {"iso9660": "GOBRIDGE.AVI"}
@@ -32,18 +34,19 @@
     {
       "id": "disc4",
       "role": "disc",
-      "label": "Your Enemy Zero (USA) Sega Saturn Disc 3 (CD-4/4), MK-81076: pick the .cue file, with its .bin tracks beside it, or an .iso",
+      "optional": true,
+      "label": "Optional: your Enemy Zero (USA) Sega Saturn Disc 3 (CD-4/4), MK-81076: pick the .cue file, with its .bin tracks beside it, or an .iso",
       "help": "The game asks for each disc in turn, and the port puts it in. Each disc's .cue goes on its own line.",
       "formats": [{"type": "file", "extensions": ["cue", "iso"]}],
       "check": {"iso9660": "END.AVI"}
     }
   ],
   "start": {
-    "program": ["Enemy-Zero-Recomp-Windows-x64.exe", "Enemy-Zero-Recomp-Linux-x64"],
+    "program": ["Enemy-Zero-Recomp-Windows-x64.exe", "enemy-zero-recomp"],
     "args": ["--play", "--disc={input:disc1}", "--disc={input:disc2}", "--disc={input:disc3}", "--disc={input:disc4}"]
   },
   "prepare": {
-    "program": ["Enemy-Zero-Recomp-Windows-x64.exe", "Enemy-Zero-Recomp-Linux-x64"],
+    "program": ["Enemy-Zero-Recomp-Windows-x64.exe", "enemy-zero-recomp"],
     "args": ["--prepare-content", "--disc={input:disc1}", "--disc={input:disc2}", "--disc={input:disc3}", "--disc={input:disc4}"],
     "label": "Download build tools and build the game from your discs",
     "done": ["{data}/Installations/dad27cdc281b512f/MK-81076/ready"]
@@ -74,6 +77,7 @@
       "help": "Widescreen is experimental: the ship's corridors show more at the sides, where parts of the rooms were never made to be seen. The movies, the title and the menus stay 4:3.",
       "in": "args",
       "choices": [
+        {"label": "In-game setting", "args": []},
         {"label": "Original (4:3)", "args": ["--aspect=4:3"]},
         {"label": "Widescreen (16:9, experimental)", "args": ["--aspect=16:9"]}
       ]
@@ -85,7 +89,7 @@
       "help": "Sharp fills the screen. Whole pixels keeps every Saturn line the same height, with a thin border. Smooth softens the pixels.",
       "in": "args",
       "choices": [
-        {"label": "In-game setting", "args": ["--scaling=menu"]},
+        {"label": "In-game setting", "args": []},
         {"label": "Sharp", "args": ["--scaling=sharp"]},
         {"label": "Whole pixels", "args": ["--scaling=whole"]},
         {"label": "Smooth", "args": ["--scaling=smooth"]}
@@ -98,6 +102,7 @@
       "help": "On stops tearing: each picture waits for the screen's next refresh. The game's speed doesn't change either way.",
       "in": "args",
       "choices": [
+        {"label": "In-game setting", "args": []},
         {"label": "Off", "args": ["--vsync=off"]},
         {"label": "On", "args": ["--vsync=on"]}
       ]
