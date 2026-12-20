@@ -236,7 +236,7 @@ def check(profile):
     known = set(TEXT) | set(own_text) | {"scripts", "linux_scripts", "picture", "display_hint", "graphics_hint", "options",
                                          "settings", "texts", "setup_space", "art", "disc_formats", "build_time",
                                          "documents", "console", "discs", "source_bundle", "maintainer_folder",
-                                         "build_sources", "carried", "controls_table", "editions"}
+                                         "build_sources", "carried", "controls_table", "editions", "chosen_in_drive"}
     if set(profile) - known:
         raise ValueError(f"{PROFILE}: unknown keys {sorted(set(profile) - known)}")
     for key in TEXT + own_text:
@@ -279,6 +279,9 @@ def check(profile):
         if not isinstance(value, str) or any(c in value for c in '"\\$`@'):
             raise ValueError(f"{PROFILE}: texts.{key} is text")
     discs(profile)
+    if "chosen_in_drive" in profile and (not isinstance(profile["chosen_in_drive"], bool) or len(discs(profile)) < 2
+                                         or not console(profile).get("disc_items")):
+        raise ValueError(f"{PROFILE}: chosen_in_drive is true or false, for a game of several discs read while it runs")
     table = profile.get("controls_table")
     if table is not None:
         count = len(table["columns"]) if isinstance(table, dict) and isinstance(table.get("columns"), list) else 0
@@ -1079,6 +1082,8 @@ def commands_header(profile=None):
               f"inline constexpr bool window_by_mode = {'true' if c['play_window'] == 'mode' else 'false'};"
               "  // RecompLauncher's mode decides the window (else Big Picture only makes it fullscreen)",
               f"inline constexpr std::string_view kept_disc = {_c(_template_text(c['kept_disc'], p, 'kept_disc'))};",
+              f"inline constexpr bool chosen_in_drive = {'true' if p.get('chosen_in_drive') else 'false'};"
+              "  // the disc chosen is given first, in the first disc's place",
               f"inline constexpr bool build_opens_game_folder = {'true' if c['build_action'] == 'game_folder' else 'false'};"
               "  // the Build page's second button: the game's folder, or Rebuild game",
               f"inline constexpr std::string_view saves_folder = {_c(c['saves_folder'])};  // Open saves folder: below {{user}}",

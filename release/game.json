@@ -78,6 +78,7 @@
       "missing": "Disc 3 isn't beside Disc 0: the game asks for it when it needs it. Keep the discs' folders side by side, or add it on Build & updates, and the game is given it at once."
     }
   ],
+  "chosen_in_drive": true,
   "controls_table": {
     "columns": ["SATURN", "KEYBOARD", "GAMEPAD", "IN ENEMY ZERO"],
     "rows": [

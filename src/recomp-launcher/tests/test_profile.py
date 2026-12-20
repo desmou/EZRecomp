@@ -274,6 +274,7 @@ class Profile(unittest.TestCase):
             "controls table of two columns": changed(lambda p: p.update(controls_table={"columns": ["A", "B"], "rows": [["a", "b"]]})),
             "four columns with no layout": changed(lambda p: p.update(controls_table={"columns": ["A", "B", "C", "D"],
                                                                                      "rows": [["a", "b", "c", "d"]]})),
+            "chosen_in_drive for one disc": changed(lambda p: p.update(chosen_in_drive=True)),
             "a heading of the table blank": changed(lambda p: p.update(controls_table={"columns": ["A", "", "C"], "rows": [["a", "b", "c"]]})),
             "a cell with a quote": changed(lambda p: p.update(controls_table={"columns": ["A", "B", "C"], "rows": [["a", '"b"', "c"]]})),
             "a row of the table short": changed(lambda p: p.update(controls_table={"columns": ["A", "B", "C"], "rows": [["a", "b"]]})),
