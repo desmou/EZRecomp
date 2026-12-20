@@ -75,14 +75,15 @@ until you close it and start it again with that disc.
   game begins. The disc chosen is in the drive when Play starts the game: Disc 0 starts with the opening
   and the training, Disc 1 at its title (NEW GAME, LOAD), and Disc 2 or Disc 3 at theirs, to go on with
   a saved game. Choosing another disc later keeps the build (the setup answers "Already built"). The
-  line at the bottom of the window says where Play starts, and names any disc not found. It finds the others in
-  the same folder, in the folders inside it, and in the folders beside it, which is where they are when
-  each disc has its own folder (`Enemy Zero (USA) (Disc 1)\`, and so on). The Build page's **Other
-  discs** line says what it found. For a disc kept somewhere else, click **Choose by hand…** on that
-  line and pick it. The launcher remembers it in `launcher.ini`, and a disc chosen by hand comes before
-  one found beside it ([LAUNCHER.md](LAUNCHER.md)).
-- **RecompLauncher**: four lines, one for each disc. Each line checks its disc by a file only that
-  disc has (the table above).
+  line at the bottom of the window says where Play starts, and names the first disc not found. It finds the
+  others in the same folder, in the folders inside it, and in the folders beside it, which is where they are
+  when each disc has its own folder (`Enemy Zero (USA) (Disc 1)\`, and so on). The Build & updates page
+  lists the four discs and where each was found. For a disc kept somewhere else, click **Add disc…** and
+  pick it. The launcher remembers it in `launcher.ini`, and a disc added by hand comes before one found
+  beside it ([LAUNCHER.md](LAUNCHER.md)).
+- **RecompLauncher**: four lines, one for each disc: Disc 0, which it needs, and Discs 1 to 3, which it
+  takes if given. Each line checks its disc by a file only that disc has (the table above). Disc 0 is in
+  the drive when the game starts.
 - **The game on its own**: `--disc` once for each disc. The first is in the drive when the Saturn is
   switched on.
 

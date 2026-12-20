@@ -17,9 +17,12 @@
 - The Linux program is `enemy-zero-recomp`, in the tarball's `Enemy-Zero-Recomp/` folder.
 - The toolkit copy is now branch `recomps` of desmou/satrecomp (8a45561), the one the Saturn ports share,
   in place of this port's own branch `ez`. It has everything `ez` had, with Deep Fear Recomp's and Virtual
-  On Recomp's toolkit work. Nothing changes in this game: its recordings give the same state at every
-  frame, the menu and the options are the same, and save states made with 0.1.1 load
-  (docs/ENHANCEMENTS.md, open question 5).
+  On Recomp's toolkit work. The game runs as before (its recordings give the same state at every frame),
+  but some things a player sees change: the menu's Control pad is now **Controller** (Automatic, Saturn
+  pad, 3D Control Pad; a choice made before goes back to Automatic once), the menu has a **Mesh as
+  transparency** row (the game draws no mesh, so it changes nothing here), the game also takes its other
+  discs as `--other-disc`, and save states made with 0.1.1 are refused ("from another version of the game
+  program"); the backup memory (`saves/backup.bin`) is kept.
 
 ## 0.1.1
 

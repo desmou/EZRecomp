@@ -589,6 +589,9 @@ Written here rather than in AGENTS.md, which another session added and which is 
   - save states from 0.1.1 are refused ("from another version of the game program").
 
   The recording checks are right: the same state at every frame.
+- **Then (the same day), on branch `v2`, not pushed:** the shared launcher (desmou/recomp-launcher) in place of
+  `launcher/`, version 0.1.2 (docs/LAUNCHER.md); the CHANGELOG's entry for the toolkit is corrected there, and
+  README and CONTROLS.md say Controller.
 - **Waiting on the owner:** the owner wants every setting both on the launcher and in the in-game menu.
   Proposed:
   - the launcher's Options page built from the game's own feature list;

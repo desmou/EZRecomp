@@ -40,8 +40,8 @@ in either mode, and the stick works as it does. The game reads L and R as button
 the triggers' analog travel was not seen to do anything.
 
 The 3D Control Pad has a switch for its mode, and the game reads which mode it is in every time it reads
-the pad, so a player could flip it mid-game. **Control pad**, on the menu's **Game › Controls** page,
-says what the Saturn has plugged in:
+the pad, so a player could flip it mid-game. **Controller** (until 0.1.1 **Control pad**), on the menu's **Game › Controls**
+page, says what the Saturn has plugged in (since 0.1.2 a choice made before goes back to Automatic once):
 
 | Choice | What is plugged in |
 | --- | --- |

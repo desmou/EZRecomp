@@ -31,8 +31,8 @@ training, and Discs 1 to 3 have the story.
 1. Keep the four disc images together: in one folder, or each in a folder of its own side by side (as
    `Enemy Zero (USA) (Disc 0)` to `Enemy Zero (USA) (Disc 3)` are).
 2. In the launcher, click **Choose disc…** and pick **Disc 0**: its `.cue` file, with its `.bin` files
-   beside it, or an `.iso`. The launcher finds the other three. The Build page's **Other discs** line
-   says which it found, and **Choose by hand…** on that line picks one kept somewhere else.
+   beside it, or an `.iso`. The launcher finds the other three. The Build & updates page lists the four
+   discs and where each was found, and **Add disc…** picks one kept somewhere else.
 3. Click **Play**. The game starts from the disc you chose. When it asks for another disc, the port
    puts that disc in, as you would on a Saturn. If it ever does not, press Esc and choose **Game ›
    Change disc**.
@@ -61,8 +61,8 @@ All of it is optional. With everything off the game runs as it did on the Saturn
   reaches her, with a tap as the VPS starts its near warning ([docs/RUMBLE.md](docs/RUMBLE.md)). On by
   default; Rumble on the Controls page of the menu turns it off.
 - **Widescreen (experimental).** The corridors fill a 16:9 picture, with more of them at both sides. The
-  rooms, the films and the menus keep to 4:3. Off by default: Widescreen on the launcher's Options page
-  or the menu's Display page, or `--widescreen`. In the ship's corridors, pieces of wall are missing at
+  rooms, the films and the menus keep to 4:3. Off by default: Aspect ratio on the launcher's Display page
+  or Widescreen on the menu's Display page, or `--widescreen`. In the ship's corridors, pieces of wall are missing at
   the sides at turns and crossings: [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
 - **Zoom.** The game shows its films, rooms and corridors in a box with a wide black frame round it,
   even on a Saturn. Zoom cuts that frame away as far as the picture's shape allows: in 4:3 the box fills
@@ -153,14 +153,14 @@ the next):
 | L, R | Q, E | Triggers | Turn round quickly | Bring up the items |
 | Start | Enter | Start | Choose on the title | |
 
-Z (D, right shoulder) has done nothing yet that the tests have seen. **Control pad** in the menu's
+Z (D, right shoulder) has done nothing yet that the tests have seen. **Controller** in the menu's
 Controls page chooses how the 3D Control Pad is plugged in. [docs/CONTROLS.md](docs/CONTROLS.md) has
 the details. While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture; F5 and
 F9 save and load a state, and P pauses.
 
 ## The launcher
 
-`python launcher/package.py` makes one program for Windows and one for Linux that carry this
+`python release/package.py` makes one program for Windows and one for Linux that carry this
 repository's sources, build the game from your own discs on your PC (with the build tools they
 download once), and start it: [docs/LAUNCHER.md](docs/LAUNCHER.md). They are what a
 [release](https://github.com/desmou/EZRecomp/releases) holds, with `recomplauncher.json` for
@@ -233,7 +233,9 @@ what must not be in them.
 | `tools/devsaves.py` | Save states at the points the recordings reach, for trying a change there |
 | `tools/audit.sh` | Checks that nothing from the game, and no personal path, is among the tracked files |
 | `scripts/` | A player's setup: the build tools, then the build from the discs (`build_game.py`) |
-| `launcher/` | The launchers for Windows and Linux, and `package.py`, which makes them |
+| `release/` | This game's part of the launchers (`game.json`: its names, colours, pictures, discs and settings), `package.py`, which builds them, `update_tools.py`, which signs the update feed, the release checks, the notes and the update key's public half |
+| `src/recomp-launcher/` | The shared launcher, which carries the sources and runs that setup, taken whole by `scripts/update_launcher.py` (`src/recomp-launcher.txt` records the commit). Never changed here. |
+| `tests/` | The shared launcher's checks of this game |
 | `recomplauncher.json` | What RecompLauncher needs to know to set the game up and start it |
 
 ## License

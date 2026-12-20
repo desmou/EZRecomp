@@ -2,218 +2,160 @@
 
 Part of [Enemy Zero Recomp](../README.md).
 
-One program, `Enemy-Zero-Recomp-Windows-x64.exe` on Windows and
-`Enemy-Zero-Recomp-Linux-x64` on Linux, that carries this repository's sources, has the game
-built from your own disc on your PC, and starts it. Nothing of the game is in it. It is
-[Mega Man 8 Recomp](https://github.com/desmou/MM8Recomp)'s launcher, by the same maintainer, with that
-game's own options taken out (its other discs, movies, voices and smooth motion); that one's
-window and packaging code came from [Command Mission Recomp](https://github.com/desmou/MMXCMRecomp)'s.
-The Linux one has the same window, pages and files; what is its own is in [On Linux](#on-linux).
+One program, `Enemy-Zero-Recomp-Windows-x64.exe` on Windows and `enemy-zero-recomp` on Linux, that carries this
+repository's sources, has the game built from your own discs on your PC, and starts it. Nothing of the game is in it.
+Since v0.1.2 it is the launcher the maintainer's recomps share, desmou/recomp-launcher (version 2, GPL-3.0-only;
+[`src/recomp-launcher.txt`](../src/recomp-launcher.txt) records the commit), taken whole into `src/recomp-launcher` by
+`scripts/update_launcher.py` and never edited here. What is this port's is [`release/game.json`](../release/game.json):
+its names, colours, the title ENEMY over ZERO, the sidebar's corner and stripes, the sonar scope over the night grid on
+the Home page, the icon, the table of the Saturn's buttons on Controls (with what each does in Enemy Zero), the four
+discs and what the launcher says about them. The Saturn's part (how a Saturn game is built, started and set) is the
+shared launcher's `consoles/saturn.json`.
 
 ## Building it
 
-With the build tools on the search path (clang++ of an LLVM-MinGW toolchain with its windres, and
-zlib; the `cmake-clang-v1` pack's `env` script sets all of it):
-
 ```sh
-python launcher/package.py
+python release/package.py --fetch-windows-tools
 ```
 
-writes `dist/<version>-<sixteen digits>/Enemy-Zero-Recomp-Windows-x64.exe`, about 6 MB (half of
-it the updater, WinSparkle: [Updates](#updates)), and beside it
-`Enemy-Zero-Recomp-v<version>-Windows-x64.zip`: the same program with `recomplauncher.json`, for
-RecompLauncher (below). It also writes `Enemy-Zero-Recomp-v<version>-Linux-x64.tar.gz`: the Linux
-program, about 7 MB, with `recomplauncher.json` and `THIRD-PARTY-LICENSES.txt`. The same clang makes it
-(clang is a cross-compiler for Linux as it is), with the system root, SDL 3 and zlib of the Linux
-build-tool pack, which `package.py` downloads once (about 830 MB, pinned by its SHA-256) and unpacks only
-those parts of; Dear ImGui and the Inter typeface come pinned too, as the toolkit's launcher pins them.
-`EZ_UPDATE_TOOLS` names the folder these downloads are kept in (another recomp project's, say, to
-download them once for both). `--system windows` or `--system linux` builds one of them. What goes
-into each is the files git tracks here that a player's build or the Read me button needs
-(`launcher/package.py` lists them, and refuses the file types of disc images, saves and programs);
-`python launcher/package.py --check` says how many without building.
+builds from the committed files (it stops while a tracked file has changes) and writes
+`dist/<version>-<sixteen digits>/`: `Enemy-Zero-Recomp-Windows-x64.exe`, `Enemy-Zero-Recomp-v<version>-Windows-x64.zip`
+(the same program with `recomplauncher.json`, for RecompLauncher), `Enemy-Zero-Recomp-v<version>-Linux-x64.tar.gz` (the
+folder `Enemy-Zero-Recomp/` with the Linux program, `recomplauncher.json`, the Read me, the changelog, the notes and the
+notices) and `SHA256SUMS`. `--fetch-windows-tools` downloads the pinned LLVM-MinGW and WinSparkle the first time; the
+Linux program is cross-compiled with the same clang against the Linux build-tool pack. `python release/package.py
+--help` lists the rest. What each program carries is the files the profile names (`carried`: `scripts/`, `games/`,
+`satrecomp/` but its Android part, `docs/`, `tools/dev.py`, `VERSION` and the documents), as Git keeps them; never a
+disc image, a save, an archive or a program, nor a file over 2 MiB. `python release/package.py --check` checks without
+building, and `python release/check_release.py dist/<folder>` checks a release folder as RecompLauncher would pick from
+it.
+
+Then `python release/update_tools.py sign dist/<folder>` signs the update feed, with the private half of this
+project's key (kept outside the repository: `EZ_UPDATE_KEY` names it, or
+`%USERPROFILE%\.config\enemy-zero-recomp\update-signing.key`).
 
 ## What a player does
 
-1. Starts the program, and chooses where it lives: **Install** (for this Windows user, with a Start
-   menu shortcut) or **Keep it in this folder** (portable: a `Data` folder beside the program). A
-   program with a `Data` folder beside it already is portable and does not ask.
-2. Clicks **Choose disc…** and picks the image of Disc 0 of their four Enemy Zero (USA) Saturn
-   discs: its `.cue` file with the `.bin` files beside it, or an `.iso`. The launcher finds the other
-   three beside it, in the same folder or in the folders beside it ([DISCS.md](DISCS.md)). Any of the
-   four works, and the window says so: the disc chosen is the one the game starts from.
-3. Waits while the game is built: about six minutes on a fast PC, most of it the game playing its
-   input recording to find its code (`scripts/build_game.py`). The window shows how far it is.
+1. Starts the program, and chooses **Choose disc…**: the image of Disc 0 of their four Enemy Zero (USA) Saturn discs,
+   its `.cue` file with the `.bin` files beside it, or an `.iso`. The launcher finds the other three beside it, in the
+   same folder, in the folders inside it or in the folders beside it ([DISCS.md](DISCS.md)).
+2. A downloaded launcher asks where it is to live: installed for this Windows user (with a Start menu shortcut), or
+   portable (everything in a `Data` folder beside it).
+3. Waits while the game is built: about six minutes on a fast PC once the build tools are there, most of it the game
+   playing its input recordings to find its code (`scripts/build_game.py`).
 4. Clicks **Play**.
 
-The first build needs the internet: for the build tools (one pinned pack, about 200 MB, checked
-against its SHA-256; a copy of the same version that another recomp project already put on the PC is
-used instead), and for the sources of two small libraries the toolkit's build fetches, each pinned
-the same way. About 1 GB of disk is used, most of it the tools.
+Any of the four discs works, and choosing another later keeps the build. The disc chosen is the one in the drive when
+Play starts the game: Disc 0 starts with the opening and the training, Disc 1 at its title (NEW GAME, LOAD), and Disc 2
+or Disc 3 at theirs, to go on with a saved game. Once the game is built, the line at the bottom of the window says so,
+and names the first disc not found. The Build & updates page lists the four discs and where each was found (chosen,
+beside it, or added by hand); **Add disc…** picks one kept somewhere else, and **Forget added** forgets those. The
+launcher keeps the disc chosen and those added by hand in `launcher.ini`. The game asks for a missing disc when it needs
+it.
 
-The disc images are only ever read, and are needed every time the game is played.
+The first build needs the internet: for the build tools (one pinned pack, about 200 MB, checked against its SHA-256;
+a copy of the same version another recomp project put on the PC is used instead), and for the sources of two small
+libraries the toolkit's build fetches. About 1 GB of disk is used, most of it the tools. The disc images are only ever
+read, and are needed every time the game is played.
 
 ## Where things are kept
 
-Everything is in one folder: `Data` beside the program when it is portable, and
-`%LOCALAPPDATA%\Enemy Zero Recomp` when it is installed. The installed program itself is
-`%LOCALAPPDATA%\Programs\Enemy Zero Recomp\Enemy Zero Recomp.exe`, and the Start
-menu shortcut is `Enemy Zero Recomp`. Neither needs administrator rights, and nothing goes in
-the registry. To remove an installed launcher, delete those two folders and the shortcut (back up
-`saves` first). The folder, named `Data` below for both:
+| | Installed (Windows) | Portable | Linux, installed |
+| --- | --- | --- | --- |
+| The launcher | `%LOCALAPPDATA%\Programs\Enemy Zero Recomp\<build>\Enemy Zero Recomp.exe` | the program's folder | `~/.local/bin/enemy-zero-recomp` |
+| Your files: `launcher.ini` (the discs, the window), `settings.ini` (the game's settings), `saves/` | `%APPDATA%\Enemy Zero Recomp` | `Data` beside the program | `~/.local/share/enemy-zero-recomp` |
+| What can be made again: `Installations/<16 digits>/MK-81076/` (the build), `Tools/`, `Source/`, `logs/` | `%LOCALAPPDATA%\Enemy Zero Recomp` | `Data` | the same as your files |
 
-| Path | What |
-| --- | --- |
-| `Data/Source/<16 digits>/` | The sources, unpacked from the program |
-| `Data/Tools/` | The build tools, if the PC had none to share |
-| `Data/Installations/<16 digits>/MK-81076/` | What is built from the disc: `native/enemyzero.exe`, and `ready` once it has been built and started |
-| `Data/launcher.ini` | The disc chosen, the other discs chosen by hand, and the Options page's choices |
-| `Data/settings.ini`, `Data/saves/` | The game's own settings, and its saves |
-| `Data/logs/` | `setup.log` and `play.log` |
-| `Data/Updater/` | The updater's files, once it is on ([Updates](#updates)) |
+An installed launcher records its folder and version under `HKCU\Software\Enemy Zero Recomp`; it has no entry in
+Windows' list of installed apps, and is removed by deleting its three folders and the Start menu shortcut (back up
+`saves` first). The digits under `Installations` name what a build is made from (the setup scripts, the game's
+sources, the toolkit, the recordings, `VERSION`): a launcher made from other sources builds the game again, keeps the
+previous build, and removes older ones.
 
-The digits under `Installations` name what a build is made from (the game's sources, the toolkit,
-the recording, the build scripts). A launcher made from other sources builds the game again and
-then removes the older build.
+A launcher before v0.1.2 kept everything in `%LOCALAPPDATA%\Enemy Zero Recomp` (Linux: `~/.local/share/Enemy Zero
+Recomp`), with the installed launcher alone in `%LOCALAPPDATA%\Programs\Enemy Zero Recomp`. The first start of v0.1.2
+moves your files to their new place, leaves a link where the `saves` folder was, writes every step to
+`logs\moved.log`, and says once where they went. Its Options page's widescreen moves into the game's `settings.ini`,
+and its full screen choice becomes Window mode; the discs it kept are read as they are.
 
 ## On Linux
 
-The `Enemy-Zero-Recomp-v<version>-Linux-x64.tar.gz` file holds the program. Unpack it into a
-folder of your own and start `Enemy-Zero-Recomp-Linux-x64`. The first time, it asks where it
-is to live, as the Windows one does: **Install** copies it to `~/.local/bin/enemy-zero-recomp`,
-with an entry in your applications menu (`~/.local/share/applications/enemy-zero-recomp.desktop`
-and its icon), and keeps its `Data` folder in `~/.local/share/Enemy Zero Recomp`; **Keep it in
-this folder** puts `Data` beside the program. Then **Choose disc…**, as on Windows; you can also drop
-the disc image on the window, or start the program with its path.
+The `Enemy-Zero-Recomp-v<version>-Linux-x64.tar.gz` file holds the folder `Enemy-Zero-Recomp/`. Unpack it and start
+`enemy-zero-recomp` in it: the first time, it asks where it is to live. **Install** copies it to
+`~/.local/bin/enemy-zero-recomp`, with an entry in your applications menu, and keeps its files in
+`~/.local/share/enemy-zero-recomp`; **Keep it here** puts everything beside the program. `enemy-zero-recomp help`
+lists what it does from a terminal (`setup`, `play`, `verify`, `folders`, ...).
 
-It runs on any 64-bit x86 Linux with glibc 2.35 or newer: Ubuntu 22.04 and later, Fedora 36 and later,
-Debian 12, Arch, SteamOS 3 (in desktop mode on a Steam Deck). It needs no packages of its own. SDL opens
-X11 or Wayland, and the sound system, itself. Choose disc… uses the desktop's own file chooser (through
-xdg-desktop-portal, or zenity where that is missing); with neither, drop the disc on the window.
-
-The setup (`scripts/prepare_linux.sh`) needs the internet the first time, for the Linux build-tool
-pack: about 830 MB to download and 2.6 GB unpacked, with its own compiler and system root, so nothing
-from your distribution is needed but `curl` or `wget` and `unzip`, `bsdtar` or `python3` to unpack it.
-A copy of the same pack that another recomp project put in `~/.local/share/retcomm/toolchains/` is
-used instead. The game it builds is `Data/Installations/<16 digits>/MK-81076/native/enemyzero`.
-
-The Linux launcher has no updater: the Build page has **Releases page** in place of the update
-buttons.
+It runs on any 64-bit x86 Linux with glibc 2.35 or newer: Ubuntu 22.04 and later, Fedora 36 and later, Debian 12,
+Arch, SteamOS 3 (in desktop mode on a Steam Deck). SDL opens X11 or Wayland, and the sound system, itself. The setup
+(`scripts/prepare_linux.sh`) needs the internet the first time, for the Linux build-tool pack: about 830 MB to download
+and 2.6 GB unpacked, with its own compiler and system root, so nothing from your distribution is needed but `curl` or
+`wget` and something to unpack it. A copy of the same pack another recomp project put on the PC is used instead.
 
 ## The pages
 
-- **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is. Before a
-  disc is chosen, the line at the bottom asks for Disc 0 and says where the others are looked for.
-  Once the game is built, it says where Play starts from the disc chosen (Disc 0: the opening and the
-  training; Disc 1: its title; Disc 2 or 3: its title, for a saved game), and names any disc not found
-  (`launcher/Discs.h`, the same text in both launchers).
-- **Options**: widescreen (marked experimental: [WIDESCREEN.md](WIDESCREEN.md)) and starting in full
-  screen. They are used the next time the game starts. The rest of the
-  options (the picture, the sound, run-ahead, the keys and gamepads) are in the port's own menu, which
-  Esc opens while playing.
-- **Controls**: what each Saturn button is on a keyboard and on a gamepad.
-- **Build**: Build again, Choose another disc…, the log, the Data folder, the Read me, and the
-  version; on Windows the update buttons too ([Updates](#updates)), and on Linux **Releases page**. Under them, the disc chosen and an **Other discs** line: which of
-  the game's other discs were found beside it, which were chosen by hand and which are missing, with
-  **Choose by hand…** to pick one kept somewhere else ([DISCS.md](DISCS.md)).
+- **Home**: Choose disc…, Build game or Play, whichever is next, and how far a build is.
+- **Display**: Window mode, Aspect ratio (Original (4:3), or Widescreen (16:9, experimental):
+  [WIDESCREEN.md](WIDESCREEN.md)), VSync and Scaling (Sharp, Whole pixels, Smooth).
+- **Controls**: what each Saturn button is on a keyboard and on a gamepad, and what it does in Enemy Zero
+  ([CONTROLS.md](CONTROLS.md)).
+- **Build & updates**: Build again, Set up from disc…, Choose installation folder…, the log, the Read me, the version,
+  the four discs with Add disc… and Forget added, and on Windows Check for Updates… and Check for launcher updates
+  automatically.
+
+Aspect ratio, VSync and Scaling are kept in the game's own `settings.ini`, so the launcher, the game's menu (Esc while
+playing) and RecompLauncher show and change the same choice. Window mode is the launcher's (`launcher.ini`); F11 and
+Alt+Enter switch it while playing. The rest of the game's options (the picture, zoom, the sound, run-ahead, the 3D
+Control Pad, rumble, the FPS counter, the keys and gamepads) are in its own menu. The game's menu names Aspect ratio
+"Widescreen (experimental)".
 
 ## Updates
 
-The Windows launcher updates itself through [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4
-(pinned by its SHA-256), as Mega Man 8 Recomp's does. Once a day, and when Check for updates is
-clicked, it reads `appcast.xml` from the newest release; when that names a newer version, WinSparkle
-shows its notes and, if the player agrees, downloads the new launcher and checks its Ed25519
-signature against the public key the launcher was built with (`launcher/update-key.pub`). Only then
-does the new launcher wait for the old one to close, take its place (installed or portable, wherever
-it is), and start. The `Data` folder is kept, and the game is built again from the discs the next
-time, as for any new version. The check runs in a process of its own, so a slow connection never
-holds up Play.
-
-There are no updates under RecompLauncher, which installs every release itself: `--install`,
-`--check-release` and `--apply-update` refuse to run there, and the Build page says RecompLauncher
-keeps the game up to date. A launcher built without `launcher/update-key.pub` has no updates either,
-and the Linux launcher has none (its Build page has **Releases page**).
-
-Making a release with updates, after packaging:
-
-```sh
-python launcher/appcast.py keygen PATH/ez-update.key   # once: the key (its public half: launcher/update-key.pub)
-python launcher/appcast.py feed dist/<version>-<digits> PATH/ez-update.key
-```
-
-and upload `appcast.xml` with the release. The private key stays out of this repository (`keygen`
-refuses a path inside it; `.gitignore` and `tools/audit.sh` refuse `*.key`). Whoever has it can sign
-an update that every launcher installs, and a lost key means a launcher that can only be updated by
-downloading it again.
+The Windows launcher updates itself through [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4. Each release
+carries an update feed, `appcast.xml`, signed with this project's own Ed25519 key; the launcher checks the feed and the
+program it names with the public half, [`release/update-public-key.txt`](../release/update-public-key.txt), built into
+it. The launchers from v0.1.0 on take an update the same way (the new program is started with `--apply-update` and
+takes the old one's place). A launcher RecompLauncher manages leaves its updates to RecompLauncher. On Linux,
+download the new tarball and start the program in it: it offers to update the installed one.
 
 ## For RecompLauncher, and for scripts
 
 ```text
---install
---prepare-content [--disc=DISC ...] [--rebuild]
---play [--disc=DISC ...] [--fullscreen|--windowed] [--aspect=16:9|4:3] [--scaling=menu|sharp|whole|smooth] [--vsync=off|on]
-       [--smooth-motion=menu|off|60|120]
+--prepare-content --disc=DISC [--disc=DISC ...]
+--play [--disc=DISC ...] [--fullscreen|--windowed] [--aspect=16:9|4:3] [--vsync=off|on] [--scaling=sharp|whole|smooth]
+--verify [--disc=DISC ...]
 ```
 
-`--install` installs the program for this Windows user (on Linux, for this user as Install does), with no
-window, and prints where. `--disc` is given once for each disc, Disc 0 first: the first is built from and
-is in the drive when the game starts, and the others go with it (`--game=DISC` gives one disc, and the
-others are looked for beside it). `--prepare-content` builds with no window and prints `progress <0..1>
-<text>` lines; a first disc that is not the right one gets `wrong-input disc1 <reason>` and exit code 2.
-`--play` starts the game and waits for it; `--scaling`, `--vsync` and `--smooth-motion` are for that start alone (the game's own settings are
-left as they are when they are not given). With `RECOMPLAUNCHER=1` or `RECOMPLAUNCHER_DATA` set, the
-folder RecompLauncher names takes the place of `Data`.
+`--disc` is given once for each disc: the first is the one chosen (`--game=DISC` too), and an empty one, a disc
+RecompLauncher was not given, is passed over. `--prepare-content` builds with no window and prints `progress <0..1>
+<text>` lines. `--play` starts the game and waits for it; the discs given are for that start alone. A setting given to
+`--play` is written to the game's `settings.ini` (the word `menu` RecompLauncher's earlier profile passed leaves it as
+it is). `--verify` runs the built game's first 600 frames with no window. With `RECOMPLAUNCHER=1` or
+`RECOMPLAUNCHER_DATA` set, the folder RecompLauncher names takes the place of both of yours.
 
-[`recomplauncher.json`](../recomplauncher.json), at the top of this repository, tells
-[RecompLauncher](https://recomplauncher.com) all of this: what to ask the player for (the four discs,
-`disc1` to `disc4`, each checked by a file only that disc has), the setup step, how to start the game,
-where saves, settings and logs are, and the options it shows (window, aspect ratio, scaling, VSync).
-`launcher/package.py` refuses a `recomplauncher.json` whose disc lines do not match `game.cfg`'s discs. It has no `dumps` entries (the discs' records for RecompLauncher's verified badge)
-yet: those are to be Redump's records of the data tracks, checked against Redump itself. It reaches players
-only in the release zip and the Linux tarball. Its `start` and `prepare` name both programs, and each
-system runs its own. Its `prepare.done` names the folder a build is made in, which changes whenever what
-a build is made from does: `launcher/package.py` refuses to package while the file is behind, and says
-what to write. To try it, unpack the zip into a folder and add that folder in RecompLauncher under
-Settings → Developers → Developer tools → Add a build.
+[`recomplauncher.json`](../recomplauncher.json) tells [RecompLauncher](https://recomplauncher.com) all of this: what
+to ask the player for (Disc 0, and Discs 1 to 3 if they have them, each checked by a file only that disc has), the
+setup step, how to start the game, where saves, settings and logs are, and its settings (window, aspect ratio,
+scaling, VSync), each of the game's with In-game setting first. It has no `dumps` entries (the discs' records for
+RecompLauncher's verified badge) yet: those are to be Redump's records of the data tracks, checked against Redump
+itself. Its `prepare.done` names the folder a build is made in: `python release/package.py --write-manifest`
+rewrites it when what a build is made from changes, and the packager refuses to package while it is behind. The game
+is not in RecompLauncher's catalog yet; [`release/launcher-catalogs.json`](../release/launcher-catalogs.json) records
+the patterns to ask for.
 
-The game is not in RecompLauncher's catalog. Its release files are named as Mega Man 8 Recomp's are,
-whose catalog entry picks them by these patterns: `Enemy-Zero-Recomp-Windows-x64.exe` for
-Windows and `Enemy-Zero-Recomp-*-Linux-x64.tar.gz` for Linux. `launcher/release_check.py`
-checks that RecompLauncher would pick exactly one right file for each system by those patterns and by the
-file names alone; `package.py` runs it on every folder it makes, and CI on the Linux build. It carries a
-port of RecompLauncher's rules at a pinned commit, and `--self-test` runs them on known cases.
+## Checks
 
-Starting the program with the path of a disc image (or dropping the image on it) opens the window
-and sets the game up from that disc.
-
-## Trying it without a window
-
-```text
---screenshot PREFIX [PERCENT] [building]    each page as PREFIX-<page>.png
---selftest PREFIX DISC                      a whole setup, as a click on Choose disc… starts it
-```
-
-Neither shows a window. `EZ_DATA` names another folder than `Data` for a test, and
-`EZ_TOOL_CACHE` another place for the tools.
+`python -B -m unittest discover -s tests -p "test_*.py"` runs the shared launcher's checks of this game
+(`tests/test_shared_launcher.py`): the copy of the launcher, the profile, `recomplauncher.json`, what the packages
+carry, the release check and the update feed. The shared launcher's own tests (in its repository) build both
+launchers for a made-up Saturn game of two discs and draw their pages.
 
 ## Not there yet
 
-- Nobody has played through either launcher yet. Both setups have run with no window, from the
-  release's own files: the Windows program's `--selftest` from Disc 0 (Disc 1 found beside it, the
-  build tools found in the shared cache: under 4 minutes), and the Linux program's
-  `--prepare-content` with the four discs on Ubuntu 22.04 under WSL (the build tools downloaded: about
-  5 minutes). Each played both recordings, built the game with its code translated, and ran it for
-  600 frames: "100.00% of the game's code translated, 0 blocks interpreted". The screen asking for
-  another disc, which neither recording reaches, runs in the interpreter. The game the Linux setup
-  built and the one the Windows setup built give the same frames, to the byte, over the change from
-  Disc 0 to Disc 1.
-- The Windows program is not signed (Windows SmartScreen may warn about it), and no update has been
-  made and installed yet: the first is the release after 0.1.0 ([Updates](#updates)).
+- The Windows program is not signed (Windows SmartScreen may warn about it).
 - A `.chd` image is refused by the setup's disc check, though the game itself reads one.
-- The game program is not a Unicode program, so Windows gives it its paths in the PC's code page for
-  such programs. Accented letters in the launcher's folder or the discs' are fine on a Western PC. With
-  letters that code page lacks, a disc image is given to the game by its folder's short name, where the
-  drive keeps short names, and refused with a message where it does not; a launcher folder with such
-  letters is refused by the setup, with a message that says to move it.
+- The game program is not a Unicode program, so Windows gives it its paths in the PC's code page for such programs.
+  Accented letters in a folder's name are fine on a Western PC. With letters that code page lacks, a disc image is
+  given to the game by its folder's short name, where the drive keeps short names, and refused with a message where
+  it does not.
 - No entry in Windows' list of installed apps: an installed launcher is removed by hand (above).
-- The setup's `prepare_windows.ps1` shows no progress while the tools download.
