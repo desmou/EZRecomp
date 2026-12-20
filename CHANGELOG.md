@@ -34,6 +34,11 @@
   `enemy-zero-recomp` with a link, the same settings and save checks, the earlier build kept beside the new
   one (202 s), `--verify`. Not checked: a play past the first 600 frames with this launcher, with sound, or with
   a controller.
+- The final package (shared launcher 6ee7c72) differs from the one checked above in the launcher only: a
+  launcher downloaded and opened by hand offers to update a standard installation of 0.1.0 or 0.1.1 (which
+  registered none, so only their own updater found it before), and the Build page lists the four discs one line
+  each in the window's font, a long file name shortened in its middle. Checked: the Build page drawn on Windows
+  from the standard installation above, the four discs each on its line.
 
 ## 0.1.1
 
