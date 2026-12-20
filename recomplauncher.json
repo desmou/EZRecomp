@@ -49,7 +49,7 @@
     "program": ["Enemy-Zero-Recomp-Windows-x64.exe", "enemy-zero-recomp"],
     "args": ["--prepare-content", "--disc={input:disc1}", "--disc={input:disc2}", "--disc={input:disc3}", "--disc={input:disc4}"],
     "label": "Download build tools and build the game from your discs",
-    "done": ["{data}/Installations/dad27cdc281b512f/MK-81076/ready"]
+    "done": ["{data}/Installations/32e10dbe9026be1c/MK-81076/ready"]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
   "folders": {

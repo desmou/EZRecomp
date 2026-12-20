@@ -1,7 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
+- **The shared launcher.** The launcher is now the one the maintainer's recomps share (desmou/recomp-launcher,
+  version 2, taken into `src/recomp-launcher`; `release/game.json` is this game's part: its colours, title,
+  Home picture, icon, the Saturn's buttons on Controls and the four discs). Its settings are on the tabs every
+  recomp has: Display (Window mode, Aspect ratio, VSync, Scaling), Controls and Build & updates. Aspect ratio,
+  VSync and Scaling are kept in the game's own `settings.ini`, so the launcher, the game's menu and
+  RecompLauncher show the same choice.
+- The discs are chosen as before: Disc 0, the others found beside it or added by hand, each given to the game
+  as it starts. RecompLauncher asks for Disc 0 and takes Discs 1 to 3 if given.
+- A standard installation keeps the player's settings and saves in `%APPDATA%\Enemy Zero Recomp` and the build
+  in `%LOCALAPPDATA%\Enemy Zero Recomp`; on Linux everything is in `~/.local/share/enemy-zero-recomp`. The
+  launcher moves an earlier version's files there itself, once, and writes what it moved to `logs/moved.log`.
+  The earlier Options page's widescreen moves into `settings.ini`.
+- The Linux program is `enemy-zero-recomp`, in the tarball's `Enemy-Zero-Recomp/` folder.
 - The toolkit copy is now branch `recomps` of desmou/satrecomp (8a45561), the one the Saturn ports share,
   in place of this port's own branch `ez`. It has everything `ez` had, with Deep Fear Recomp's and Virtual
   On Recomp's toolkit work. Nothing changes in this game: its recordings give the same state at every
