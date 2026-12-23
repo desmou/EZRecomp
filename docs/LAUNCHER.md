@@ -109,6 +109,24 @@ Alt+Enter switch it while playing. The rest of the game's options (the picture, 
 Control Pad, rumble, the FPS counter, the keys and gamepads) are in its own menu. The game's menu names Aspect ratio
 "Widescreen (experimental)".
 
+## Settings not yet in all three places
+
+Every setting a player can change belongs in three places, under the same name, choices and default: the game's menu,
+this launcher and RecompLauncher (the shared launcher's `docs/RULES.md` and `docs/SETTINGS.md`). This version is not
+there yet. The owner chose on 2026-12-23 to release the move to the shared launcher first, since it changes nothing
+here: the earlier launcher offered the same settings as this one. A round for all five Saturn recomps brings them to
+the standard next, chiefly in the Saturn runtime's menu, which they share.
+
+| Setting (the menu's name) | The game's menu | Launcher | RecompLauncher |
+| --- | --- | --- | --- |
+| Run-ahead, Shader, Picture shape, FPS counter, Rumble, Touch controls, Controller, Zoom, Mesh as transparency | yes | no | no |
+| VSync | no | yes | yes |
+| Window size, Full screen as, CRT output, CRT screen | no | no | no: only in `settings.ini` |
+
+Names: the menu's "Widescreen (experimental)" is Aspect ratio on the launcher and in RecompLauncher; the menu's pages
+are Game, Display, Sound and Controls, not the standard's tabs; Scaling, Shader and Picture shape are not yet the
+standard's Scaling mode, Scaling filter and Aspect ratio.
+
 ## Updates
 
 The Windows launcher updates itself through [WinSparkle](https://github.com/vslavik/winsparkle) 0.9.4. Each release
