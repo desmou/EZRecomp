@@ -46,6 +46,11 @@
   output and CRT screen; Scaling filter (Sharp, Smooth and the shaders); Rumble (Off, Low, Medium, High),
   Run-ahead and Touch controls; FPS counter. A `settings.ini` from before is read into the new keys once, by the
   launcher and by the game.
+- **Smooth motion in the corridors is a setting**, by the maintainer's choice: Frame rate (Original, 60 fps, 120
+  fps) on the Display tab, in the launcher and RecompLauncher too, Original by default. It was there only with
+  `EZ_SMOOTH_MOTION=1`, which is gone. Checked on the training recording at 120: the same 2,105 pictures got
+  pictures in between (frames 4,316 to 9,866) as in the trial; with Frame rate on Original the frame hashes are
+  identical to a build without it, over 10,000 frames.
 
 ## 0.1.1
 

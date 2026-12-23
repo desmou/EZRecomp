@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Smooth motion (docs/SMOOTH_MOTION.md), a trial: the game draws pictures in between its own in the corridors,
-// with the camera part of the way.
+// Smooth motion (docs/SMOOTH_MOTION.md): the game draws pictures in between its own in the corridors, with the
+// camera part of the way. The setting is Frame rate, on the Display tab (Original, 60 fps, 120 fps).
 //
 // The game makes a picture of its 3D every other frame, in perspective, so nothing of a picture can be moved as a
 // whole to make one in between. But a picture of the corridors depends on the camera alone (and on what moves by
@@ -14,9 +14,8 @@
 // the same frame when it counted, and the one made before that is the picture before's. The port makes pictures in
 // between only while the camera has been moving (BetweenWanted).
 //
-// A trial, waiting on the maintainer's decision (docs/ENHANCEMENTS.md, step 5): nothing of it is there, and the
-// menu offers no Smooth motion, unless EZ_SMOOTH_MOTION=1 is set. Then Smooth motion is on the Display page as in
-// Shining the Holy Ark Recomp (or --features smooth_motion=1 or 2).
+// Tried first behind a switch and made a setting by the maintainer's choice (2026-12-23; docs/ENHANCEMENTS.md,
+// step 5), as Shining the Holy Ark Recomp has it (or --features smooth_motion=1 or 2).
 //
 // EZ_CAMERA_TEST=t (a fraction): every picture is drawn with the camera that much of the way from the picture
 // before's, for checking the camera alone (0: each picture as the one before was seen; 1: as the game has it).
@@ -211,9 +210,6 @@ namespace {
 
 void RegisterMotion() {
     using namespace satrecomp;
-    if (!std::getenv("EZ_SMOOTH_MOTION")) {
-        return; // (the trial: above)
-    }
     if (const char *test = std::getenv("EZ_CAMERA_TEST")) {
         g_test = std::atof(test);
     }
@@ -225,6 +221,14 @@ void RegisterMotion() {
     };
     RegisterLifts(lifts, std::size(lifts));
     TheGame().betweenRuns = BetweenWanted;
+    TheGame().betweenRunsAbout =
+        "Pictures in between the game's own 30 a second in the corridors, drawn by the game itself with the camera part "
+        "of the way, so that walking and turning go smoothly: 60 a second, or 120 for a screen of 120 Hz or more. The "
+        "rooms and the films stay as they are (their pictures were made beforehand), what moves by itself still moves at "
+        "the game's own rate, and the game itself runs as ever. The newest picture is shown a frame (1/60 s) later. Each "
+        "picture in between is the game's frames run again, which takes the computer time: 120 needs a fast one. Where "
+        "the screen's rate is that many, the pictures keep time with the screen. Needs high resolution; not with "
+        "run-ahead; the menu on the picture stops it while it shows.";
 }
 
 } // namespace enemyzero

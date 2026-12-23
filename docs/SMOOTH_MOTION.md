@@ -1,15 +1,15 @@
-# Smooth motion: a trial in the corridors
+# Smooth motion in the corridors
 
 Part of [Enemy Zero Recomp](../README.md).
 
-**Not in the game yet.** It was tried on one corridor walk, as the plan asks, and waits on the
-maintainer's decision ([ENHANCEMENTS.md](ENHANCEMENTS.md), step 5). Until then the menu offers no Frame
-rate. To try it, set `EZ_SMOOTH_MOTION=1` before starting the game. Frame rate is then on the Display
-tab of the menu that Esc opens, as in Shining the Holy Ark Recomp: Original, 60 fps, or 120 fps for a
-screen of 120 Hz or more. `--features smooth_motion=1` (or `2`) sets it for one run:
+Original unless asked for. The game draws its corridors 30 times a second. With **Frame rate** at 60 fps or 120 fps,
+on the Display tab of the launcher, of the menu that Esc opens or of RecompLauncher, it also draws the pictures in
+between itself, with the camera part of the way, so walking and turning go smoothly. 120 fps is for a screen of
+120 Hz or more. `--features smooth_motion=1` (60) or `2` (120) sets it for one run. It was first tried behind a
+switch and made a setting by the maintainer's choice on 2026-12-23 ([ENHANCEMENTS.md](ENHANCEMENTS.md), step 5):
 
 ```sh
-EZ_SMOOTH_MOTION=1 python tools/dev.py run -- --features smooth_motion=1
+python tools/dev.py run -- --features smooth_motion=1
 ```
 
 ## How often the game makes a picture
@@ -56,7 +56,8 @@ From a saved state in the training's first corridor: a walk forward, a turn, and
   Laura's room, 10,600 frames) not one picture had a camera: the rooms make none.
 - **The game runs as ever.** Over the training recording, every frame's memory and processors are the
   same with it at 120 as with it off (the frame hashes without the picture, `SATRECOMP_HASH_NO_PICTURE=1`).
-  With the variable unset nothing of it is there.
+  With Frame rate on Original the game runs as without it: over the same recording the frame hashes are identical
+  to those of a build that does not have it (2026-12-23, when it became a setting).
 - **The time** (an i9-12900K, no window, the picture drawn), over the 520 frames of walking and turning:
   see [ENHANCEMENTS.md](ENHANCEMENTS.md), step 5. A frame lasts 16.7 ms.
 

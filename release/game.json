@@ -49,6 +49,21 @@
   "options": [],
   "settings": [
     {
+      "name": "smooth",
+      "label": "Frame rate",
+      "page": "display",
+      "slot": 3,
+      "store": "file",
+      "file": "settings.ini",
+      "key": "features.smooth_motion",
+      "choices": [
+        {"label": "Original", "value": "0", "play": "--smooth-motion=off"},
+        {"label": "60 fps", "value": "1", "play": "--smooth-motion=60"},
+        {"label": "120 fps", "value": "2", "play": "--smooth-motion=120"}
+      ],
+      "default": "0"
+    },
+    {
       "name": "zoom",
       "label": "Zoom",
       "page": "display",

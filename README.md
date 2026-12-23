@@ -73,15 +73,18 @@ All of it is optional. With everything off the game runs as it did on the Saturn
 - **The 3D Control Pad.** The game was made for it: in analog mode its stick walks and turns Laura. With
   a gamepad, the port plugs one in, in analog mode while you use the left stick and in digital mode while
   you use the D-pad ([docs/CONTROLS.md](docs/CONTROLS.md)).
+- **Smooth motion in the corridors.** The game draws its corridors 30 times a second. A higher frame
+  rate has the game itself draw pictures in between, with the camera part of the way, so walking and
+  turning go smoothly: 60 fps, or 120 fps for a screen of 120 Hz or more. The rooms and the films were
+  made beforehand and stay as they are. Original by default: Frame rate on the Display tab
+  ([docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md)).
 - **FPS counter.** Three rates in the picture's top left corner, over the last second: the pictures
   sent to the screen (FPS), the Saturn's frames (GAME, 60 at full speed) and how many of the pictures
-  were new (NEW: 30 in the corridors). Off by default: FPS counter on the Interface tab.
+  were new (NEW: 30 in the corridors, 60 or 120 with a higher frame rate while Laura moves). Off by
+  default: FPS counter on the Interface tab.
 - **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set up
   to your liking, run-ahead against input lag, save states, pause and speed
   ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
-
-Smooth motion in the corridors has been tried and waits on a decision: it is not in the game's menu
-([docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md)).
 
 ## Settings
 
@@ -92,11 +95,12 @@ but Window size, CRT output and CRT screen take effect when the game next starts
 | Tab | Settings |
 | --- | --- |
 | Controls | Controller, Rumble (Off, Low, Medium, High), Run-ahead, Touch controls |
-| Display | Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole pixels, Stretch), Aspect ratio (Original (4:3), Widescreen (16:9, experimental), Square pixels), VSync, Zoom, CRT output, CRT screen |
+| Display | Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole pixels, Stretch), Frame rate (Original, 60 or 120 fps), Aspect ratio (Original (4:3), Widescreen (16:9, experimental), Square pixels), VSync, Zoom, CRT output, CRT screen |
 | Graphics | Scaling filter (Sharp, Smooth, CRT and scanline shaders, xBRZ, ScaleFX, your own), Mesh as transparency |
 | Interface | FPS counter |
 
-Window size counts times the Saturn's 240 lines, written 2x to 6x: the menu's letters have no ×.
+Window size counts times the Saturn's 240 lines, written 2x to 6x: the menu's letters have no ×, and the
+standard writes x then.
 
 ## The discs
 

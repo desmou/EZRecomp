@@ -369,8 +369,8 @@ smooth motion can only ever be for the corridors.
 
 **Tried.** `games/enemyzero/src/motion.cpp` does what STHA Recomp's does, with the camera the game hands
 to SGL's `slLookAt` (`0x06056118`): in a run again, the eye, the point looked at and the roll are put part
-of the way from the picture before's. It is there only with `EZ_SMOOTH_MOTION=1`; without it, the menu has
-no Smooth motion and nothing of it runs.
+of the way from the picture before's. It was there only with `EZ_SMOOTH_MOTION=1`; without it, the menu
+had no Smooth motion and nothing of it runs.
 
 - Over a walk and a turn in the training's first corridor, every picture in between is identical to the
   camera test's (`EZ_CAMERA_TEST`) at the same fraction: 52 of 52 at 60; at 120, each picture's three at
@@ -385,7 +385,12 @@ no Smooth motion and nothing of it runs.
   in which the game drew, as in STHA Recomp, so a window in time with a 120 Hz screen may lose speed while
   walking, as STHA Recomp's does (its [SMOOTH_MOTION.md](https://github.com/desmou/STHARecomp/blob/main/docs/SMOOTH_MOTION.md)).
 
-**Question for the maintainer:** make smooth motion a setting of this game as STHA Recomp has it (Off, 60,
+**Decided (2026-12-23):** the first, a setting: Frame rate (Original, 60 fps, 120 fps) on the Display tab, in the
+menu, the launcher and RecompLauncher, Original by default, and `EZ_SMOOTH_MOTION` gone. Over the training
+recording at 120, the same 2,105 pictures got pictures in between; at Original the frame hashes are identical to a
+build without it.
+
+**The question was:** make smooth motion a setting of this game as STHA Recomp has it (Off, 60,
 120 on the menu's Display page, the launcher's Options page and RecompLauncher's `smooth`, off by
 default), keep it behind `EZ_SMOOTH_MOTION=1` until the ship's corridors have been seen, or leave it out?
 The recommendation is the first. The corridors are where Laura moves and where 30 pictures a second shows
@@ -538,7 +543,8 @@ so the counter reads right. Nothing changed.
 
 For the maintainer, gathered from the steps above, each with its recommendation.
 
-1. **Smooth motion** ([step 5](#smooth-motion-tried-and-waiting)): make it a setting as STHA Recomp has it
+1. **Smooth motion** ([step 5](#smooth-motion-tried-and-waiting)). (Settled 2026-12-23: a setting, Frame rate,
+   in all three places, Original by default; `EZ_SMOOTH_MOTION` is gone.) Make it a setting as STHA Recomp has it
    (Off, 60, 120; the menu, the launcher's Options page and RecompLauncher's `smooth`; off by default), keep
    it behind `EZ_SMOOTH_MOTION=1` until the ship's corridors have been seen, or leave it out? Recommended:
    the first.

@@ -99,9 +99,10 @@ and 2.6 GB unpacked, with its own compiler and system root, so nothing from your
   1 frame, 2 frames), Touch controls (Automatic, On, Off), and what each Saturn button is on a keyboard and on a
   gamepad, and what it does in Enemy Zero ([CONTROLS.md](CONTROLS.md)).
 - **Display**: Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole
-  pixels, Stretch), Aspect ratio (Original (4:3), Widescreen (16:9, experimental) or Square pixels:
-  [WIDESCREEN.md](WIDESCREEN.md)), VSync, Zoom ([WIDESCREEN.md](WIDESCREEN.md#zoom)), CRT output (Off, TV, Arcade
-  monitor) and CRT screen (Auto, Main, Second, Third, Fourth).
+  pixels, Stretch), Frame rate (Original, 60 or 120 fps: [SMOOTH_MOTION.md](SMOOTH_MOTION.md)), Aspect ratio
+  (Original (4:3), Widescreen (16:9, experimental) or Square pixels: [WIDESCREEN.md](WIDESCREEN.md)), VSync, Zoom
+  ([WIDESCREEN.md](WIDESCREEN.md#zoom)), CRT output (Off, TV, Arcade monitor) and CRT screen (Auto, Main, Second,
+  Third, Fourth).
 - **Graphics**: Scaling filter (Sharp, Smooth, or one of RetroArch's shaders: CRT Geom, CRT Lottes, CRT Royale, CRT
   Guest, CRT Light, four kinds of scanlines, xBRZ, ScaleFX, Your own) and Mesh as transparency.
 - **Interface**: FPS counter.
@@ -122,8 +123,8 @@ writing the same key of `settings.ini`. The menu's tabs are the standard's: the 
 tab, name and choices (`satrecomp/port/settings_standard.cpp`), and the shared launcher's `consoles/saturn.json`
 offers the same.
 
-One departure from the standard's names, recorded as its rules ask: Window size's choices are written 2x to 6x, not
-2× to 6×, in all three places, because the menu's dot font has no ×.
+Window size's choices are written 2x to 6x, not 2× to 6×, in all three places: the menu's dot font has no ×, and
+the standard (`docs/SETTINGS.md`) writes x then, alike in all three.
 
 A `settings.ini` from an earlier version is read into today's keys once, by the launcher (the profile's `moves`) and
 by the game as it starts: Scaling's Whole pixels and Picture shape's whole window become Scaling mode, Scaling's
@@ -144,9 +145,10 @@ download the new tarball and start the program in it: it offers to update the in
 ```text
 --prepare-content --disc=DISC [--disc=DISC ...]
 --play [--disc=DISC ...] [--windowed|--fullscreen|--borderless] [--window-size=2x|3x|4x|5x|6x]
-       [--scaling-mode=fit|whole|stretch] [--aspect=4:3|16:9|square] [--vsync=off|on] [--zoom=off|on]
-       [--crt-output=off|tv|arcade] [--crt-screen=auto|main|second|third|fourth] [--controller=automatic|saturn|3d]
-       [--rumble=off|low|medium|high] [--run-ahead=off|1|2] [--touch-controls=automatic|on|off]
+       [--scaling-mode=fit|whole|stretch] [--smooth-motion=off|60|120] [--aspect=4:3|16:9|square] [--vsync=off|on]
+       [--zoom=off|on] [--crt-output=off|tv|arcade] [--crt-screen=auto|main|second|third|fourth]
+       [--controller=automatic|saturn|3d] [--rumble=off|low|medium|high] [--run-ahead=off|1|2]
+       [--touch-controls=automatic|on|off]
        [--scaling-filter=sharp|smooth|crt-geom|crt-lottes|crt-royale|crt-guest|crt-light|scanlines-light|scanlines-strong|scanlines-ossc|scanlines-dark|xbrz|scalefx|your-own]
        [--mesh=off|on] [--fps-counter=off|on]
 --verify [--disc=DISC ...]

@@ -49,7 +49,7 @@
     "program": ["Enemy-Zero-Recomp-Windows-x64.exe", "enemy-zero-recomp"],
     "args": ["--prepare-content", "--disc={input:disc1}", "--disc={input:disc2}", "--disc={input:disc3}", "--disc={input:disc4}"],
     "label": "Download build tools and build the game from your discs",
-    "done": ["{data}/Installations/066ede6f187f88c0/MK-81076/ready"]
+    "done": ["{data}/Installations/2a09b0fc1a5d4c93/MK-81076/ready"]
   },
   "saves": ["{data}/saves", "{data}/settings.ini"],
   "folders": {
@@ -150,6 +150,19 @@
         {"label": "Fit", "args": ["--scaling-mode=fit"]},
         {"label": "Whole pixels", "args": ["--scaling-mode=whole"]},
         {"label": "Stretch", "args": ["--scaling-mode=stretch"]}
+      ]
+    },
+    {
+      "id": "smooth",
+      "label": "Frame rate",
+      "group": "Display",
+      "help": "Pictures in between the game's own 30 a second in the corridors, drawn by the game with the camera part of the way, so walking and turning go smoothly. The rooms and the films stay as they are. 120 fps needs a fast computer and a screen of 120 Hz or more. Not with run-ahead. The game itself still runs as on the Saturn.",
+      "in": "args",
+      "choices": [
+        {"label": "In-game setting", "args": []},
+        {"label": "Original", "args": ["--smooth-motion=off"]},
+        {"label": "60 fps", "args": ["--smooth-motion=60"]},
+        {"label": "120 fps", "args": ["--smooth-motion=120"]}
       ]
     },
     {
