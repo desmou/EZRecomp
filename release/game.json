@@ -47,7 +47,66 @@
     "build": "The game is built on this PC from your discs, and reads them while you play. A launcher update builds it again; Build again makes it again all the same."
   },
   "options": [],
-  "settings": [],
+  "settings": [
+    {
+      "name": "zoom",
+      "label": "Zoom",
+      "page": "display",
+      "slot": 6,
+      "store": "file",
+      "file": "settings.ini",
+      "key": "features.zoom",
+      "choices": [
+        {"label": "Off", "value": "0", "play": "off"},
+        {"label": "On", "value": "1", "play": "on"}
+      ],
+      "default": "0"
+    },
+    {
+      "name": "controller",
+      "label": "Controller",
+      "page": "controls",
+      "slot": 0,
+      "store": "file",
+      "file": "settings.ini",
+      "key": "features.analog_pad",
+      "unchanged": ["menu"],
+      "choices": [
+        {"label": "Automatic", "value": "0", "play": "automatic"},
+        {"label": "Saturn pad", "value": "1", "play": "saturn"},
+        {"label": "3D Control Pad", "value": "2", "play": "3d"}
+      ],
+      "default": "0"
+    },
+    {
+      "name": "mesh",
+      "label": "Mesh as transparency",
+      "page": "graphics",
+      "slot": 1,
+      "store": "file",
+      "file": "settings.ini",
+      "key": "features.mesh_transparency",
+      "choices": [
+        {"label": "Off", "value": "0", "play": "off"},
+        {"label": "On", "value": "1", "play": "on"}
+      ],
+      "default": "0"
+    },
+    {
+      "name": "fps_counter",
+      "label": "FPS counter",
+      "page": "interface",
+      "slot": 0,
+      "store": "file",
+      "file": "settings.ini",
+      "key": "features.fps_counter",
+      "choices": [
+        {"label": "Off", "value": "0", "play": "off"},
+        {"label": "On", "value": "1", "play": "on"}
+      ],
+      "default": "0"
+    }
+  ],
   "discs": [
     {
       "name": "disc1",
@@ -109,10 +168,10 @@
     "layout": {
       "x": [376, 486, 576, 726],
       "widths": [108, 88, 148, 226],
-      "heading": 124,
-      "first": 154,
-      "step": 26,
-      "rule": 154
+      "heading": 118,
+      "first": 146,
+      "step": 22,
+      "rule": 146
     }
   },
   "art": {

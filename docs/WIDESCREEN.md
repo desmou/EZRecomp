@@ -5,10 +5,10 @@
 > [Known issues](#known-issues). The launcher and the game's
 > menu mark the option "experimental". With it off the game is drawn as on the Saturn.
 
-Part of [Enemy Zero Recomp](../README.md). Off unless asked for: Aspect ratio on the launcher's Display
-page or in RecompLauncher's settings, Widescreen on the Display page of the menu that Esc
-opens, or `--widescreen` when the game is started by hand. It needs the graphics card's renderer (the
-default). The corridors then fill a 16:9 picture, with more of them at both sides.
+Part of [Enemy Zero Recomp](../README.md). Off unless asked for: Aspect ratio on the Display tab of the
+launcher, of the menu that Esc opens or of RecompLauncher, or `--widescreen` when the game is started
+by hand. It needs the graphics card's renderer (the default). The corridors then fill a 16:9 picture,
+with more of them at both sides.
 
 ## How
 
@@ -59,8 +59,9 @@ room, every 1,000th frame), and a walk through the ship's corridors from Laura's
 
 ## Zoom
 
-Off unless asked for: Zoom on the Display page of the menu that Esc opens, or `--zoom`. It needs the
-graphics card's renderer, and works in 4:3 and in widescreen.
+Off unless asked for: Zoom on the Display tab of the launcher, of the menu that Esc opens or of
+RecompLauncher, or `--zoom`. It needs the graphics card's renderer, and works in 4:3 and in
+widescreen.
 
 The game shows its films, its rooms and its corridors inside a box of 288 by 144 dots, 32 dots in from
 the sides of its 352 by 224 picture and 40 down, with black round it: on a Saturn too. Zoom cuts that

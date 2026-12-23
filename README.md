@@ -58,30 +58,45 @@ All of it is optional. With everything off the game runs as it did on the Saturn
   ([docs/DISCS.md](docs/DISCS.md)).
 - **Rumble.** The Saturn's pad had no motor, so this is new: a gamepad that can rumble shakes when Laura
   fires her gun (harder for a charged shot), hard when the shot kills an enemy, and longest when an enemy
-  reaches her, with a tap as the VPS starts its near warning ([docs/RUMBLE.md](docs/RUMBLE.md)). On by
-  default; Rumble on the Controls page of the menu turns it off.
+  reaches her, with a tap as the VPS starts its near warning ([docs/RUMBLE.md](docs/RUMBLE.md)). High by
+  default; Rumble on the Controls tab makes it Medium, Low or Off.
 - **Widescreen (experimental).** The corridors fill a 16:9 picture, with more of them at both sides. The
-  rooms, the films and the menus keep to 4:3. Off by default: Aspect ratio on the launcher's Display page
-  or Widescreen on the menu's Display page, or `--widescreen`. In the ship's corridors, pieces of wall are missing at
-  the sides at turns and crossings: [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
+  rooms, the films and the menus keep to 4:3. Off by default: Aspect ratio on the Display tab, or
+  `--widescreen`. In the ship's corridors, pieces of wall are missing at the sides at turns and
+  crossings: [docs/WIDESCREEN.md](docs/WIDESCREEN.md).
 - **Zoom.** The game shows its films, rooms and corridors in a box with a wide black frame round it,
   even on a Saturn. Zoom cuts that frame away as far as the picture's shape allows: in 4:3 the box fills
   the width, and in widescreen it fills the height, with slim bars at the sides (on a 1920 by 1080
   screen, about 1834 by 1080 instead of 1178 by 694). The titles and the training draw over the frame,
-  so they are shown whole. Off by default: Zoom on the menu's Display page, or `--zoom`
+  so they are shown whole. Off by default: Zoom on the Display tab, or `--zoom`
   ([docs/WIDESCREEN.md](docs/WIDESCREEN.md#zoom)).
 - **The 3D Control Pad.** The game was made for it: in analog mode its stick walks and turns Laura. With
   a gamepad, the port plugs one in, in analog mode while you use the left stick and in digital mode while
   you use the D-pad ([docs/CONTROLS.md](docs/CONTROLS.md)).
 - **FPS counter.** Three rates in the picture's top left corner, over the last second: the pictures
   sent to the screen (FPS), the Saturn's frames (GAME, 60 at full speed) and how many of the pictures
-  were new (NEW: 30 in the corridors). Off by default: FPS counter on the menu's Display page.
+  were new (NEW: 30 in the corridors). Off by default: FPS counter on the Interface tab.
 - **What satrecomp gives every port:** a launcher, a menu in the game (Esc), keys and gamepads set up
   to your liking, run-ahead against input lag, save states, pause and speed
   ([satrecomp/docs/FEATURES.md](satrecomp/docs/FEATURES.md)).
 
 Smooth motion in the corridors has been tried and waits on a decision: it is not in the game's menu
 ([docs/SMOOTH_MOTION.md](docs/SMOOTH_MOTION.md)).
+
+## Settings
+
+Every setting is in three places, under the same name, with the same choices and default: the launcher's
+tabs, the game's menu (Esc while playing) and RecompLauncher's settings. A change takes effect at once,
+but Window size, CRT output and CRT screen take effect when the game next starts.
+
+| Tab | Settings |
+| --- | --- |
+| Controls | Controller, Rumble (Off, Low, Medium, High), Run-ahead, Touch controls |
+| Display | Window mode (Windowed, Fullscreen, Borderless), Window size (2x to 6x), Scaling mode (Fit, Whole pixels, Stretch), Aspect ratio (Original (4:3), Widescreen (16:9, experimental), Square pixels), VSync, Zoom, CRT output, CRT screen |
+| Graphics | Scaling filter (Sharp, Smooth, CRT and scanline shaders, xBRZ, ScaleFX, your own), Mesh as transparency |
+| Interface | FPS counter |
+
+Window size counts times the Saturn's 240 lines, written 2x to 6x: the menu's letters have no ×.
 
 ## The discs
 
@@ -153,10 +168,10 @@ the next):
 | L, R | Q, E | Triggers | Turn round quickly | Bring up the items |
 | Start | Enter | Start | Choose on the title | |
 
-Z (D, right shoulder) has done nothing yet that the tests have seen. **Controller** in the menu's
-Controls page chooses how the 3D Control Pad is plugged in. [docs/CONTROLS.md](docs/CONTROLS.md) has
-the details. While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture; F5 and
-F9 save and load a state, and P pauses.
+Z (D, right shoulder) has done nothing yet that the tests have seen. **Controller** on the Controls
+tab chooses how the 3D Control Pad is plugged in. [docs/CONTROLS.md](docs/CONTROLS.md) has the
+details. While playing: Esc opens the menu, F11 switches full screen, F12 saves a picture; F5 and F9
+save and load a state, and P pauses.
 
 ## The launcher
 

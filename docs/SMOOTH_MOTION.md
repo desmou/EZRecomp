@@ -3,10 +3,10 @@
 Part of [Enemy Zero Recomp](../README.md).
 
 **Not in the game yet.** It was tried on one corridor walk, as the plan asks, and waits on the
-maintainer's decision ([ENHANCEMENTS.md](ENHANCEMENTS.md), step 5). Until then the menu offers no
-Smooth motion. To try it, set `EZ_SMOOTH_MOTION=1` before starting the game. Smooth motion is then on
-the Display page of the menu that Esc opens, as in Shining the Holy Ark Recomp: Off, 60 a second, or
-120 a second for a screen of 120 Hz or more. `--features smooth_motion=1` (or `2`) sets it for one run:
+maintainer's decision ([ENHANCEMENTS.md](ENHANCEMENTS.md), step 5). Until then the menu offers no Frame
+rate. To try it, set `EZ_SMOOTH_MOTION=1` before starting the game. Frame rate is then on the Display
+tab of the menu that Esc opens, as in Shining the Holy Ark Recomp: Original, 60 fps, or 120 fps for a
+screen of 120 Hz or more. `--features smooth_motion=1` (or `2`) sets it for one run:
 
 ```sh
 EZ_SMOOTH_MOTION=1 python tools/dev.py run -- --features smooth_motion=1

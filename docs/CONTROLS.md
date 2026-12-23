@@ -2,7 +2,7 @@
 
 The keys and gamepad buttons are those of the other Saturn ports made with satrecomp (Shining the Holy
 Ark Recomp's and Mega Man 8 Recomp's), until you change them: the port's own menu (Esc while playing)
-has the keys and gamepads, and the launcher's Controls page shows the layout.
+has the keys and gamepads, and the launcher's Controls tab shows the layout.
 
 ## What each button does
 
