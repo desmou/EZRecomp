@@ -51,6 +51,17 @@
   `EZ_SMOOTH_MOTION=1`, which is gone. Checked on the training recording at 120: the same 2,105 pictures got
   pictures in between (frames 4,316 to 9,866) as in the trial; with Frame rate on Original the frame hashes are
   identical to a build without it, over 10,000 frames.
+- Checked again with the final package (shared launcher cff15ae) on 2026-12-23, in test folders on Windows 11 and
+  in WSL (Ubuntu 24.04). From the real 0.1.1, a standard installation and a Portable folder, each updated as
+  0.1.1's updater starts this version, with full screen, widescreen and the earlier Scaling's smooth: the
+  settings moved to the standard's names (Window mode Fullscreen, Aspect ratio Widescreen, Scaling filter
+  Smooth), the save byte for byte, built again (352 s and 246 s) and `--verify` (the first 600 frames, every
+  block run recompiled); the Display page drawn after it on Windows, its nine settings and the widescreen note
+  within the frame. On Linux the same from 0.1.1's own launcher, the files moved to
+  `~/.local/share/enemy-zero-recomp` with a link, built again (241 s), `--verify`. From empty folders:
+  RecompLauncher's setup (3.8 min, with the build tools this PC keeps for every recomp) and a Portable setup with
+  those hidden, so that it downloaded them from their publisher (4.4 min), each `--verify`. Not checked: a play
+  past the first 600 frames, Discs 1 to 3 in play, sound, or a controller.
 
 ## 0.1.1
 
